@@ -160,14 +160,14 @@
     var gallery = '<div class="ready-box-gallery ready-box-gallery-cover"' + (images.length > 1 ? ' data-gallery' : '') + ' aria-label="Фотографии: ' + esc(item.name) + '">' + badge + '<div class="ready-box-gallery-track">' +
       images.map(function (src, i) { return '<picture><img src="' + assetUrl(src) + '" alt="' + esc(item.name) + (i ? ', фото ' + (i + 1) : '') + '" loading="lazy"></picture>'; }).join('') + '</div>' +
       (images.length > 1 ? '<button class="gallery-arrow gallery-arrow-prev" type="button" data-gallery-prev aria-label="Предыдущее фото">←</button><button class="gallery-arrow gallery-arrow-next" type="button" data-gallery-next aria-label="Следующее фото">→</button><div class="gallery-dots" aria-hidden="true">' + images.map(function (_, i) { return '<span' + (i ? '' : ' class="active"') + '></span>'; }).join('') + '</div>' : '') + '</div>';
-    var unit = item.priceUnit || 'шт.';
+    var isNewYear = item.category === 'new-year';
+    var priceUnit = isNewYear ? '' : '<span>за 1 ' + esc(item.priceUnit || 'шт.') + '</span>';
     var description = item.description ? '<p>' + esc(item.description) + '</p>' : '';
     var composition = item.composition ? '<p class="ready-box-note">Состав: ' + esc(item.composition) + '</p>' : '';
     var order = item.orderLabel ? '<p class="ready-box-note">' + esc(item.orderLabel) + '</p>' : '';
-    var categoryLabel = item.category === 'new-year' ? 'Новогоднее меню' : 'Горячее';
-    return '<article id="' + item.id + '" class="ready-box hot-box">' + gallery + '<div class="ready-box-content"><span class="ready-box-kicker">' + categoryLabel + ' · <span class="ready-box-weight">' + esc(item.weight || '') + '</span></span>' +
+    return '<article id="' + item.id + '" class="ready-box hot-box">' + gallery + '<div class="ready-box-content"><span class="ready-box-kicker">' + (isNewYear ? '' : 'Горячее · ') + '<span class="ready-box-weight">' + esc(item.weight || '') + '</span></span>' +
       '<h3><span>' + esc(item.name) + '</span></h3>' + description + composition + order +
-      '<div class="ready-box-order"><div class="ready-box-price"><strong>' + shortMoney(item.price) + '</strong><span>за 1 ' + esc(unit) + '</span></div><div class="ready-box-action" data-control="' + item.id + '"></div></div></div></article>';
+      '<div class="ready-box-order"><div class="ready-box-price"><strong>' + shortMoney(item.price) + '</strong>' + priceUnit + '</div><div class="ready-box-action" data-control="' + item.id + '"></div></div></div></article>';
   }
   function renderCatalog() {
     if (!$('catalog')) return;
