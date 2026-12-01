@@ -72,3 +72,8 @@
     .compare-link { margin-top:0; align-self:end; }
   }
 }
+
+/* Delivery facts and the two-part catalog link on the ten-guest page. */
+#additional-boxes .all-ready-boxes-link { grid-template-columns:minmax(0,1fr) 20px; }
+@media (min-width:681px) { .facts-grid.catering-facts-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (min-width:1000px) { .facts-grid.catering-facts-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
