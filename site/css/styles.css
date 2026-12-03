@@ -731,6 +731,32 @@ a { color: inherit; text-decoration: none; }
   flex-shrink: 0;
 }
 
+.checkout-feedback:not(:empty) {
+  color: #b91c1c;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.checkout-feedback:has(.checkout-error-button:not([hidden])) {
+  margin-bottom: 8px;
+  padding: 6px 10px;
+  border: 1px solid #f2c2c2;
+  border-radius: var(--radius-sm);
+  background: #fff3f3;
+}
+
+.checkout-error-button {
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .cart-empty {
   text-align: center;
   color: var(--text-muted);

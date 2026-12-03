@@ -355,6 +355,41 @@
     var guests = fieldValid('fieldGuests', guestsValue === '' || (/^\d+$/.test(guestsValue) && +guestsValue >= 1 && +guestsValue <= 1000));
     return name && phone && date && time && address && payment && guests;
   }
+  var checkoutForm = $('checkoutForm');
+  var submitOrderButton = $('submitOrderBtn');
+  var checkoutFeedback = document.createElement('div');
+  checkoutFeedback.className = 'checkout-feedback';
+  var checkoutErrorButton = document.createElement('button');
+  checkoutErrorButton.type = 'button';
+  checkoutErrorButton.className = 'checkout-error-button';
+  checkoutErrorButton.hidden = true;
+  var checkoutErrorCount = document.createElement('span');
+  checkoutFeedback.setAttribute('aria-live', 'polite');
+  checkoutFeedback.append(checkoutErrorButton, checkoutErrorCount);
+  submitOrderButton.before(checkoutFeedback);
+
+  function updateCheckoutFeedback() {
+    var valid = validate();
+    var invalidFields = checkoutForm.querySelectorAll('.field.invalid:not([hidden])');
+    var firstError = invalidFields[0];
+    var message = firstError ? firstError.querySelector('.field-error').textContent.trim() : '';
+    var remaining = invalidFields.length > 1 ? ' · Осталось исправить: ' + invalidFields.length : '';
+    if (checkoutErrorButton.textContent !== message) checkoutErrorButton.textContent = message;
+    if (checkoutErrorCount.textContent !== remaining) checkoutErrorCount.textContent = remaining;
+    checkoutErrorButton.hidden = !firstError;
+    return valid;
+  }
+  checkoutErrorButton.addEventListener('click', function () {
+    var field = checkoutForm.querySelector('.field.invalid:not([hidden])');
+    if (!field) return;
+    field.scrollIntoView({ block: 'center' });
+    field.querySelector('input').focus({ preventScroll: true });
+  });
+  ['input', 'change'].forEach(function (type) {
+    checkoutForm.addEventListener(type, function () {
+      if (!checkoutErrorButton.hidden) updateCheckoutFeedback();
+    });
+  });
   document.addEventListener('click', function (event) {
     if (event.target.closest('[data-telegram-placeholder]')) {
       event.preventDefault();
@@ -508,8 +543,8 @@
     } catch (_) {}
     return {};
   }
-  $('submitOrderBtn').addEventListener('click', async function () {
-    if (!lineCount() || !validate()) return;
+  submitOrderButton.addEventListener('click', async function () {
+    if (!lineCount() || !updateCheckoutFeedback()) return;
     var button = this;
     var payload = {
       name: $('customerName').value.trim(), phone: $('phone').value.trim(), telegramNick: $('tgNick').value.trim(),
