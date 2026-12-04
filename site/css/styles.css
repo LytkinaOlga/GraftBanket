@@ -659,6 +659,8 @@ a { color: inherit; text-decoration: none; }
   visibility: hidden;
 }
 
+#cartOverlay { overflow: hidden; overscroll-behavior: none; }
+html:has(#cartOverlay.open) { overflow: hidden; overscroll-behavior: none; }
 .overlay.open { visibility: visible; }
 
 .overlay-backdrop {
@@ -686,7 +688,7 @@ a { color: inherit; text-decoration: none; }
   box-shadow: -10px 0 30px rgba(0,0,0,0.08);
 }
 
-.overlay.open .overlay-panel { transform: translateX(0); }
+.overlay.open .overlay-panel { transform: none; }
 
 .overlay-view {
   flex: 1;
@@ -724,13 +726,18 @@ a { color: inherit; text-decoration: none; }
   padding: 16px;
 }
 
-#viewCheckout .overlay-body {
+#cartOverlay .overlay-view, #cartOverlay .overlay-body { min-width: 0; }
+#cartOverlay .overlay-body {
   overflow-x: hidden;
-  overscroll-behavior-x: none;
+  overscroll-behavior: contain;
   touch-action: pan-y pinch-zoom;
 }
 #checkoutForm, #checkoutForm .field { min-width: 0; }
 #checkoutForm input, #checkoutForm select, #checkoutForm textarea { min-width: 0; max-width: 100%; }
+@media (max-width: 740px), (pointer: coarse) {
+  #checkoutForm input, #checkoutForm select, #checkoutForm textarea { font-size: 16px; }
+  #checkoutForm input[type="date"], #checkoutForm input[type="time"] { display: block; }
+}
 
 .overlay-footer {
   padding: 16px;
