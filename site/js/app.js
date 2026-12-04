@@ -239,7 +239,8 @@
     $('cartCount').textContent = String(ids.length);
     $('cartFooter').hidden = ids.length === 0;
     var giftBanner = giftEligible() ? '<div class="cart-line cart-line-gift"><img src="' + giftItem().img + '" alt=""><div class="cart-line-info"><div class="cart-gift-row"><div class="cart-line-name">' + esc(giftItem().name) + '</div><span class="cart-gift-tag">В подарок</span></div><div class="cart-line-price"><span class="cart-gift-strike">' + money(giftItem().price) + '</span>Бесплатно</div><div class="cart-gift-note">Подарок не суммируется со скидкой именинника и промокодами</div></div></div>' : '';
-    $('cartBody').innerHTML = (ids.length ? ids.map(function (id) {
+    $('cartPromo').hidden = !ids.length;
+    $('cartItems').innerHTML = (ids.length ? ids.map(function (id) {
       var item = byId[id], qty = cart[id];
       return '<div class="cart-line"><img src="' + item.img + '" alt=""><div class="cart-line-info"><div class="cart-line-name">' + esc(item.name) + '</div><div class="cart-line-price">' + money(item.price) + ' × ' + qty + ' = ' + money(lineTotal(item, qty)) + '</div><div class="cart-line-controls">' + control(id) + '<button class="remove-btn" data-action="remove" data-id="' + id + '">Удалить</button></div></div></div>';
     }).join('') : '<div class="cart-empty">Корзина пока пуста.<br>Добавьте готовый бокс или закуски из конструктора.</div>') + giftBanner;
@@ -269,6 +270,7 @@
     }
     $('orderPromoStatus').textContent = status;
     $('removeOrderPromo').hidden = !selectedPromo;
+    $('applyOrderPromo').hidden = Boolean(selectedPromo && promoInput() === selectedPromo);
     if (choice) {
       $('birthdayDiscount').closest('label').hidden = applied || discountBase() <= 0;
       choice.hidden = applied || !birthdayChecked() || !giftAvailable();
@@ -587,8 +589,8 @@
   $('fulfillment').addEventListener('change', updateMethod);
   $('eventDate').addEventListener('input', updateMethod);
   $('eventTime').addEventListener('input', validateTime);
-  $('cartTotal').parentElement.insertAdjacentHTML('beforebegin',
-    '<div class="field order-promo"><label for="orderPromo">Промокод</label>' +
+  $('cartBody').insertAdjacentHTML('beforeend',
+    '<div id="cartItems"></div><div class="field order-promo" id="cartPromo" hidden><label for="orderPromo">Промокод</label>' +
     '<div class="order-promo-controls"><input id="orderPromo" type="text" maxlength="32" autocomplete="off" spellcheck="false" aria-describedby="orderPromoStatus">' +
     '<button type="button" class="secondary-btn" id="applyOrderPromo">Применить</button> ' +
     '<button type="button" class="secondary-btn" id="removeOrderPromo" hidden>Убрать код</button></div>' +
