@@ -52,7 +52,10 @@
   function promoInput() { return $('orderPromo').value.trim().toUpperCase(); }
   var promoKey = 'draftCateringOrderPromo';
   var promoBanner = $('giveawayPromo');
-  var promoLink = promoBanner && new URLSearchParams(location.search).get('promo') === NY27.code;
+  var promoParams = new URLSearchParams(location.search);
+  var promoLink = promoBanner && promoParams.get('promo') === NY27.code &&
+    promoParams.get('utm_source') === 'instagram' && promoParams.get('utm_medium') === 'direct' &&
+    promoParams.get('utm_campaign') === 'new_year_giveaway_2027';
   var selectedPromo = promoLink && NY27.isActive() ? NY27.code : '';
   var promoFeedback = '';
   var displayedPromoDiscount = 0;
