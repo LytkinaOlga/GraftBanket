@@ -901,9 +901,17 @@ a { color: inherit; text-decoration: none; }
   padding-top: 12px;
   border-top: 1px solid var(--border);
 }
-.order-promo-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.order-promo-controls input { flex: 1 1 110px; min-width: 0; width: auto; }
-.order-promo-controls .secondary-btn { min-height: 42px; margin: 0; padding: 8px 10px; }
+.order-promo-controls { display: flex; align-items: center; gap: 6px; }
+.order-promo-controls input, .order-promo-controls .secondary-btn {
+  box-sizing: border-box;
+  width: auto;
+  height: 40px;
+  margin: 0;
+  padding: 0 9px;
+  border-radius: var(--radius-sm);
+}
+.order-promo-controls input { flex: 1 1 0; min-width: 0; font-size: 16px; }
+.order-promo-controls .secondary-btn { flex: 0 0 auto; font-size: 12px; white-space: nowrap; }
 .order-promo [role="status"] { margin: 6px 0 0; font-size: 13px; }
 .order-promo [role="status"]:empty { display: none; }
 
