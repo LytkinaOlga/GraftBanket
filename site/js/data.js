@@ -216,8 +216,7 @@ var NY27 = {
     return now >= this.startsAt && now < this.endsAt;
   },
   eligible: function (item) {
-    return !item.noDiscount && !(item.oldPrice > item.price) &&
-      (item.type === "ready-box" || item.category === "new-year" || item.category === "hot");
+    return item.type !== "set";
   }
 };
 

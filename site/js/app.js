@@ -41,7 +41,7 @@
   function giftAvailable() { return giftSubtotal() >= GIFT_THRESHOLD && !!giftItem(); }
   function birthdayChecked() { var box = $('birthdayDiscount'); return !!(box && box.checked && discountBase() > 0); }
   function birthdayPerk() { var picked = document.querySelector('input[name="birthdayPerk"]:checked'); return picked ? picked.value : 'discount'; }
-  function discountApplied() { return !promoApplied() && birthdayChecked() && (!giftAvailable() || birthdayPerk() === 'discount'); }
+  function discountApplied() { return !promoReady() && birthdayChecked() && (!giftAvailable() || birthdayPerk() === 'discount'); }
   function giftEligible() { return giftAvailable() && !discountApplied() && !promoApplied(); }
   function discountBase() { return Object.keys(cart).reduce(function (sum, id) { return byId[id].type === 'set' || byId[id].noDiscount ? sum : sum + lineTotal(byId[id], cart[id]); }, 0); }
   function promoBase() {
@@ -58,18 +58,21 @@
     promoParams.get('utm_campaign') === 'new_year_giveaway_2027';
   var selectedPromo = promoLink && NY27.isActive() ? NY27.code : '';
   var promoFeedback = '';
+  var promoGift = false;
   var displayedPromoDiscount = 0;
   try {
     var savedPromo = sessionStorage.getItem(promoKey);
     if (savedPromo === 'removed') selectedPromo = '';
-    else if (savedPromo === NY27.code || selectedPromo) {
+    else if (savedPromo === NY27.code || savedPromo === NY27.code + ':gift' || selectedPromo) {
       selectedPromo = NY27.code;
-      sessionStorage.setItem(promoKey, selectedPromo);
+      promoGift = savedPromo === NY27.code + ':gift';
+      sessionStorage.setItem(promoKey, promoGift ? selectedPromo + ':gift' : selectedPromo);
     }
   } catch (_) {}
 
   function selectPromo(value, removed) {
     selectedPromo = value;
+    promoGift = false;
     promoFeedback = '';
     $('orderPromo').value = value;
     try {
@@ -79,9 +82,12 @@
     render();
   }
 
-  function promoApplied() { return selectedPromo === NY27.code && NY27.isActive() && promoBase() > 0; }
+  function promoReady() { return selectedPromo === NY27.code && NY27.isActive() && promoBase() > 0; }
+  function promoGiftChosen() { return promoReady() && giftAvailable() && promoGift; }
+  function promoApplied() { return promoReady() && !promoGiftChosen(); }
+  function promoSavings() { return Math.round(promoBase() * NY27.rate * 100) / 100; }
   function discountAmount() {
-    if (promoApplied()) return Math.round(promoBase() * NY27.rate * 100) / 100;
+    if (promoApplied()) return promoSavings();
     return discountApplied() ? Math.round(discountBase() * BIRTHDAY_DISCOUNT_RATE * 100) / 100 : 0;
   }
   function delivery() {
@@ -244,9 +250,11 @@
       var item = byId[id], qty = cart[id];
       return '<div class="cart-line"><img src="' + item.img + '" alt=""><div class="cart-line-info"><div class="cart-line-name">' + esc(item.name) + '</div><div class="cart-line-price">' + money(item.price) + ' × ' + qty + ' = ' + money(lineTotal(item, qty)) + '</div><div class="cart-line-controls">' + control(id) + '<button class="remove-btn" data-action="remove" data-id="' + id + '">Удалить</button></div></div></div>';
     }).join('') : '<div class="cart-empty">Корзина пока пуста.<br>Добавьте готовый бокс или закуски из конструктора.</div>') + giftBanner;
-    var total = $('cartTotal');
-    var promoDiscount = promoApplied() ? discountAmount() : 0;
-    total.textContent = money(subtotal() - promoDiscount);
+    var discount = discountAmount();
+    $('cartTotal').textContent = money(subtotal() - discount);
+    var birthdayLine = $('cartBirthdayDiscount');
+    birthdayLine.hidden = !discountApplied();
+    birthdayLine.textContent = 'Скидка именинника: −' + money(discount);
     renderSummary();
   }
   function renderSummary() {
@@ -256,25 +264,31 @@
     var afterDiscount = sub - discount;
     var choice = $('birthdayChoice'), hint = $('birthdayHint');
     var applied = promoApplied();
+    var offerChoice = promoReady() && giftAvailable();
+    $('promoPerkChoice').hidden = !offerChoice;
+    $('promoPerkDiscount').checked = !promoGiftChosen();
+    $('promoPerkGift').checked = promoGiftChosen();
+    $('promoPerkSavings').textContent = 'Экономия ' + money(offerChoice ? promoSavings() : 0);
     displayedPromoDiscount = applied ? discount : 0;
     var eligibleTotal = applied ? promoBase() : 0;
     var status = promoFeedback;
     if (!status && selectedPromo) {
       if (!NY27.isActive()) status = 'Срок промокода истёк. Заказ можно оформить по текущему итогу.';
+      else if (promoGiftChosen()) status = 'Шпинатный рулет добавлен в подарок. Можно снова выбрать скидку NY27.';
       else if (!applied) status = 'Код сохранён. Скидка появится, когда в корзине будут подходящие товары.';
       else {
         status = 'Промокод ' + selectedPromo + ': −' + money(discount) + '.';
         if (eligibleTotal < sub) status += ' Скидка рассчитана на подходящие товары на сумму ' + money(eligibleTotal) + '.';
-        status += ' Не суммируется с другими скидками и предложениями.';
+        if (!offerChoice) status += ' Не суммируется с другими скидками и предложениями.';
       }
     }
     $('orderPromoStatus').textContent = status;
     $('removeOrderPromo').hidden = !selectedPromo;
     $('applyOrderPromo').hidden = Boolean(selectedPromo && promoInput() === selectedPromo);
     if (choice) {
-      $('birthdayDiscount').closest('label').hidden = applied || discountBase() <= 0;
-      choice.hidden = applied || !birthdayChecked() || !giftAvailable();
-      hint.hidden = applied || !birthdayChecked() || giftAvailable();
+      $('birthdayDiscount').closest('label').hidden = promoReady() || discountBase() <= 0;
+      choice.hidden = promoReady() || !birthdayChecked() || !giftAvailable();
+      hint.hidden = promoReady() || !birthdayChecked() || giftAvailable();
       $('birthdayDiscountValue').textContent = 'Экономия ' + money(Math.round(discountBase() * BIRTHDAY_DISCOUNT_RATE * 100) / 100);
       $('birthdayGiftValue').textContent = (giftItem() ? giftItem().weight + ' · ' : '') + 'стоимость ' + money(giftItem() ? giftItem().price : 0);
     }
@@ -589,12 +603,28 @@
   $('fulfillment').addEventListener('change', updateMethod);
   $('eventDate').addEventListener('input', updateMethod);
   $('eventTime').addEventListener('input', validateTime);
+  $('cartTotal').parentElement.insertAdjacentHTML('beforebegin',
+    '<p class="summary-discount cart-birthday-discount" id="cartBirthdayDiscount" role="status" hidden></p>');
   $('cartBody').insertAdjacentHTML('beforeend',
     '<div id="cartItems"></div><div class="field order-promo" id="cartPromo" hidden><label for="orderPromo">Промокод</label>' +
     '<div class="order-promo-controls"><input id="orderPromo" type="text" maxlength="32" autocomplete="off" spellcheck="false" aria-describedby="orderPromoStatus">' +
     '<button type="button" class="secondary-btn" id="applyOrderPromo">Применить</button> ' +
     '<button type="button" class="secondary-btn" id="removeOrderPromo" hidden>Убрать код</button></div>' +
+    '<fieldset class="promo-perk" id="promoPerkChoice" hidden><legend>Выберите, что добавить к заказу</legend>' +
+    '<p>Скидка и подарок не суммируются.</p>' +
+    '<label class="birthday-option"><input type="radio" name="promoPerk" id="promoPerkDiscount" checked>' +
+    '<span><strong>Скидка 10% по NY27</strong><small id="promoPerkSavings"></small></span></label>' +
+    '<label class="birthday-option"><input type="radio" name="promoPerk" id="promoPerkGift">' +
+    '<span><strong>Шпинатный рулет в подарок</strong><small>450 г · бесплатно</small></span></label></fieldset>' +
     '<p id="orderPromoStatus" role="status"></p></div>');
+  document.querySelectorAll('input[name="promoPerk"]').forEach(function (radio) {
+    radio.addEventListener('change', function () {
+      promoGift = $('promoPerkGift').checked;
+      promoFeedback = '';
+      try { sessionStorage.setItem(promoKey, promoGift ? NY27.code + ':gift' : NY27.code); } catch (_) {}
+      render();
+    });
+  });
   $('orderPromo').value = selectedPromo;
   $('orderPromo').addEventListener('input', function () {
     promoFeedback = '';
@@ -640,7 +670,7 @@
         '<div class="giveaway-offer-value"><div class="giveaway-offer-brand" aria-label="Draft Catering"><strong>’DRAFT</strong><span>CATERING</span></div><p class="giveaway-offer-title">Твой подарок<br>к празднику</p>' +
         '<strong>−10%</strong></div>' +
         '<div class="giveaway-offer-content">' +
-        '<p class="giveaway-offer-details">На новогодние блюда, горячее<br class="giveaway-offer-break"> и готовые боксы.</p>' +
+        '<p class="giveaway-offer-details">На все позиции меню, кроме наборов по фиксированной цене.</p>' +
         '<div class="giveaway-offer-actions">' +
         '<div class="giveaway-offer-code"><span>Промокод</span><strong>' + esc(NY27.code) + '</strong></div></div>' +
         '<p class="giveaway-offer-deadline">До 30 декабря включительно</p></div>';
@@ -695,7 +725,7 @@
       name: $('customerName').value.trim(), phone: $('phone').value.trim(), telegramNick: $('tgNick').value.trim(),
       eventDate: $('eventDate').value, eventTime: $('eventTime').value, payment: paymentMethod(), guests: $('guests').value.trim() ? +$('guests').value.trim() : null,
       fulfillment: $('fulfillment').value, address: $('fulfillment').value === 'pickup' ? '' : $('address').value.trim(), comment: $('comment').value.trim(),
-      birthdayDiscount: discountApplied(), birthday: birthdayChecked(), promoCode: promoApplied() ? selectedPromo : '',
+      birthdayDiscount: discountApplied(), birthday: !promoReady() && birthdayChecked(), promoCode: promoApplied() ? selectedPromo : '',
       items: Object.keys(cart).map(function (id) { return { id: id, quantity: cart[id] }; }),
       source: currentUtm().source || 'site',
       utm: { medium: currentUtm().medium || '', campaign: currentUtm().campaign || '', content: currentUtm().content || '' }
