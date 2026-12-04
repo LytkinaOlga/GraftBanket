@@ -51,19 +51,26 @@
   }
   function promoInput() { return $('orderPromo').value.trim().toUpperCase(); }
   var promoKey = 'draftCateringOrderPromo';
-  var selectedPromo = '';
+  var promoBanner = $('giveawayPromo');
+  var promoLink = promoBanner && new URLSearchParams(location.search).get('promo') === NY27.code;
+  var selectedPromo = promoLink && NY27.isActive() ? NY27.code : '';
   var promoFeedback = '';
   var displayedPromoDiscount = 0;
-  try { selectedPromo = sessionStorage.getItem(promoKey) === NY27.code ? NY27.code : ''; } catch (_) {}
+  try {
+    var savedPromo = sessionStorage.getItem(promoKey);
+    if (savedPromo === 'removed') selectedPromo = '';
+    else if (savedPromo === NY27.code || selectedPromo) {
+      selectedPromo = NY27.code;
+      sessionStorage.setItem(promoKey, selectedPromo);
+    }
+  } catch (_) {}
 
-  function selectPromo(value) {
+  function selectPromo(value, removed) {
     selectedPromo = value;
     promoFeedback = '';
     $('orderPromo').value = value;
-    var offerButton = document.querySelector('.giveaway-offer-apply');
-    if (offerButton) offerButton.textContent = value ? 'Скидка появится в корзине' : 'Сохранить скидку';
     try {
-      if (value) sessionStorage.setItem(promoKey, value);
+      if (value || removed) sessionStorage.setItem(promoKey, value || 'removed');
       else sessionStorage.removeItem(promoKey);
     } catch (_) {}
     render();
@@ -233,7 +240,14 @@
       var item = byId[id], qty = cart[id];
       return '<div class="cart-line"><img src="' + item.img + '" alt=""><div class="cart-line-info"><div class="cart-line-name">' + esc(item.name) + '</div><div class="cart-line-price">' + money(item.price) + ' × ' + qty + ' = ' + money(lineTotal(item, qty)) + '</div><div class="cart-line-controls">' + control(id) + '<button class="remove-btn" data-action="remove" data-id="' + id + '">Удалить</button></div></div></div>';
     }).join('') : '<div class="cart-empty">Корзина пока пуста.<br>Добавьте готовый бокс или закуски из конструктора.</div>') + giftBanner;
-    $('cartTotal').textContent = money(subtotal());
+    var total = $('cartTotal');
+    var promoDiscount = promoApplied() ? discountAmount() : 0;
+    total.textContent = money(subtotal() - promoDiscount);
+    var promoLine = $('cartPromoLine');
+    promoLine.parentElement.hidden = !selectedPromo || !ids.length;
+    promoLine.textContent = promoDiscount ? 'Промокод ' + selectedPromo + ': −' + money(promoDiscount) :
+      !NY27.isActive() ? 'Срок промокода истёк.' : 'В корзине нет товаров, на которые действует промокод.';
+
     renderSummary();
   }
   function renderSummary() {
@@ -567,6 +581,13 @@
   $('fulfillment').addEventListener('change', updateMethod);
   $('eventDate').addEventListener('input', updateMethod);
   $('eventTime').addEventListener('input', validateTime);
+  $('cartTotal').parentElement.insertAdjacentHTML('beforebegin',
+    '<div class="cart-promo-row" hidden><span id="cartPromoLine" role="status"></span>' +
+    '<button type="button" class="remove-btn" id="removeCartPromo">Убрать код</button></div>');
+  $('removeCartPromo').addEventListener('click', function () {
+    selectPromo('', true);
+    $('toCheckoutBtn').focus();
+  });
   $('checkoutSummary').insertAdjacentHTML('beforebegin',
     '<div class="field order-promo"><label for="orderPromo">Промокод</label>' +
     '<input id="orderPromo" type="text" maxlength="32" autocomplete="off" spellcheck="false" aria-describedby="orderPromoStatus">' +
@@ -596,7 +617,7 @@
   }
   $('applyOrderPromo').addEventListener('click', applyOrderPromo);
   $('removeOrderPromo').addEventListener('click', function () {
-    selectPromo('');
+    selectPromo('', true);
     $('orderPromo').focus();
   });
   $('orderPromo').addEventListener('keydown', function (event) {
@@ -606,8 +627,7 @@
     }
   });
 
-  var promoBanner = $('giveawayPromo');
-  if (promoBanner && new URLSearchParams(location.search).get('promo') === NY27.code) {
+  if (promoLink) {
     promoBanner.hidden = false;
     var active = NY27.isActive();
     if (!active) {
@@ -620,15 +640,8 @@
         '<div class="giveaway-offer-content">' +
         '<p class="giveaway-offer-details">На новогодние блюда, горячее<br class="giveaway-offer-break"> и готовые боксы.</p>' +
         '<div class="giveaway-offer-actions">' +
-        '<div class="giveaway-offer-code"><span>Промокод</span><strong>' + esc(NY27.code) + '</strong></div>' +
-        '<button type="button" class="giveaway-offer-apply">Сохранить скидку <span aria-hidden="true">→</span></button></div>' +
+        '<div class="giveaway-offer-code"><span>Промокод</span><strong>' + esc(NY27.code) + '</strong></div></div>' +
         '<p class="giveaway-offer-deadline">До 30 декабря включительно</p></div>';
-      var activatePromo = promoBanner.querySelector('.giveaway-offer-apply');
-      if (selectedPromo === NY27.code) activatePromo.textContent = 'Скидка появится в корзине';
-      activatePromo.setAttribute('aria-live', 'polite');
-      activatePromo.addEventListener('click', function () {
-        selectPromo(NY27.code);
-      });
       if (navigator.clipboard) {
         var copyPromo = document.createElement('button');
         copyPromo.type = 'button';
@@ -642,7 +655,7 @@
             copyPromo.textContent = 'Выделите и скопируйте код';
           }
         });
-        activatePromo.after(copyPromo);
+        promoBanner.querySelector('.giveaway-offer-actions').append(copyPromo);
       }
     }
   }
@@ -695,7 +708,7 @@
       var result = await response.json().catch(function () { return {}; });
       if (!response.ok) {
         if (result.error === 'invalid_promo') {
-          selectPromo('');
+          selectPromo('', true);
           promoFeedback = 'Промокод больше не действует для этого заказа. Проверьте новый итог перед отправкой.';
           renderSummary();
           $('orderPromo').focus();

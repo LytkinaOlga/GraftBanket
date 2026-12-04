@@ -154,8 +154,6 @@
   font-weight: 750;
   cursor: pointer;
 }
-.giveaway-offer-apply span { margin-left: 4px; }
-.giveaway-offer-actions .giveaway-offer-apply { color: #18251c; background: linear-gradient(125deg,#ffe6a5,#edb65f); }
 .giveaway-offer-actions .giveaway-offer-copy { color: #fff3dc; border-color: #e8bb6d; background: #14251d; }
 .giveaway-offer-actions button:focus-visible { outline: 2px solid #fff3dc; outline-offset: 3px; }
 .boxes-hero .giveaway-offer .giveaway-offer-deadline { color: #f3e4c7; font-size: 13px; }
