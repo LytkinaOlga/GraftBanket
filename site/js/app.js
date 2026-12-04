@@ -238,7 +238,7 @@
     $('cartCount').hidden = ids.length === 0;
     $('cartCount').textContent = String(ids.length);
     $('cartFooter').hidden = ids.length === 0;
-    var giftBanner = giftEligible() ? '<div class="cart-line cart-line-gift"><img src="' + giftItem().img + '" alt=""><div class="cart-line-info"><div class="cart-gift-row"><div class="cart-line-name">' + esc(giftItem().name) + '</div><span class="cart-gift-tag">В подарок</span></div><div class="cart-line-price"><span class="cart-gift-strike">' + money(giftItem().price) + '</span>Бесплатно</div><div class="cart-gift-note">Не суммируется со скидкой именинникам</div></div></div>' : '';
+    var giftBanner = giftEligible() ? '<div class="cart-line cart-line-gift"><img src="' + giftItem().img + '" alt=""><div class="cart-line-info"><div class="cart-gift-row"><div class="cart-line-name">' + esc(giftItem().name) + '</div><span class="cart-gift-tag">В подарок</span></div><div class="cart-line-price"><span class="cart-gift-strike">' + money(giftItem().price) + '</span>Бесплатно</div><div class="cart-gift-note">Подарок не суммируется со скидкой именинника и промокодами</div></div></div>' : '';
     $('cartBody').innerHTML = (ids.length ? ids.map(function (id) {
       var item = byId[id], qty = cart[id];
       return '<div class="cart-line"><img src="' + item.img + '" alt=""><div class="cart-line-info"><div class="cart-line-name">' + esc(item.name) + '</div><div class="cart-line-price">' + money(item.price) + ' × ' + qty + ' = ' + money(lineTotal(item, qty)) + '</div><div class="cart-line-controls">' + control(id) + '<button class="remove-btn" data-action="remove" data-id="' + id + '">Удалить</button></div></div></div>';
@@ -246,11 +246,6 @@
     var total = $('cartTotal');
     var promoDiscount = promoApplied() ? discountAmount() : 0;
     total.textContent = money(subtotal() - promoDiscount);
-    var promoLine = $('cartPromoLine');
-    promoLine.parentElement.hidden = !selectedPromo || !ids.length;
-    promoLine.textContent = promoDiscount ? 'Промокод ' + selectedPromo + ': −' + money(promoDiscount) :
-      !NY27.isActive() ? 'Срок промокода истёк.' : 'В корзине нет товаров, на которые действует промокод.';
-
     renderSummary();
   }
   function renderSummary() {
@@ -267,9 +262,9 @@
       if (!NY27.isActive()) status = 'Срок промокода истёк. Заказ можно оформить по текущему итогу.';
       else if (!applied) status = 'Код сохранён. Скидка появится, когда в корзине будут подходящие товары.';
       else {
-        status = 'Промокод применён. Экономия ' + money(discount) + '.';
+        status = 'Промокод ' + selectedPromo + ': −' + money(discount) + '.';
         if (eligibleTotal < sub) status += ' Скидка рассчитана на подходящие товары на сумму ' + money(eligibleTotal) + '.';
-        if (birthdayChecked() || giftAvailable()) status += ' Скидка по коду заменяет скидку именинника и подарок.';
+        status += ' Не суммируется с другими скидками и предложениями.';
       }
     }
     $('orderPromoStatus').textContent = status;
@@ -284,7 +279,7 @@
     var html = '<div>Закуски: <strong>' + money(sub) + '</strong></div>';
     if (discount > 0) html += '<div class="summary-discount">Скидка ' + (promoApplied() ? 'по промокоду' : 'ко дню рождения') + ' (−10%): <strong>−' + money(discount) + '</strong></div>';
     html += '<div>Доставка: <strong>' + (fee === null ? 'уточнит администратор' : money(fee)) + '</strong></div>';
-    if (giftEligible()) html += '<div class="summary-gift"><img src="' + giftItem().img + '" alt=""><div class="summary-gift-text"><div class="cart-gift-row"><strong>' + esc(giftItem().name) + '</strong><span class="cart-gift-tag">В подарок</span></div><span><span class="cart-gift-strike">' + money(giftItem().price) + '</span>Бесплатно</span><div class="cart-gift-note">Не суммируется со скидкой именинникам</div></div></div>';
+    if (giftEligible()) html += '<div class="summary-gift"><img src="' + giftItem().img + '" alt=""><div class="summary-gift-text"><div class="cart-gift-row"><strong>' + esc(giftItem().name) + '</strong><span class="cart-gift-tag">В подарок</span></div><span><span class="cart-gift-strike">' + money(giftItem().price) + '</span>Бесплатно</span><div class="cart-gift-note">Подарок не суммируется со скидкой именинника и промокодами</div></div></div>';
     html += '<div>Предварительный итог: <strong>' + (fee === null ? money(afterDiscount) + ' + доставка' : money(afterDiscount + fee)) + '</strong></div>';
     $('checkoutSummary').innerHTML = html;
   }
@@ -578,24 +573,25 @@
   }
   document.addEventListener('keydown', function (event) { if (event.key === 'Escape') { closeMenu(); closeSearch(); } });
   document.querySelectorAll('[data-close-overlay]').forEach(function (el) { el.addEventListener('click', close); });
-  $('toCheckoutBtn').addEventListener('click', function () { if (lineCount()) { show('viewCheckout'); updateMethod(); } });
+  $('toCheckoutBtn').addEventListener('click', function () {
+    if (!lineCount()) return;
+    if (promoInput() && promoInput() !== selectedPromo && !applyOrderPromo()) {
+      $('orderPromo').focus();
+      return;
+    }
+    show('viewCheckout');
+    updateMethod();
+  });
   $('backToCartBtn').addEventListener('click', function () { show('viewCart'); });
   $('closeSuccessBtn').addEventListener('click', function () { close(); show('viewCart'); });
   $('fulfillment').addEventListener('change', updateMethod);
   $('eventDate').addEventListener('input', updateMethod);
   $('eventTime').addEventListener('input', validateTime);
   $('cartTotal').parentElement.insertAdjacentHTML('beforebegin',
-    '<div class="cart-promo-row" hidden><span id="cartPromoLine" role="status"></span>' +
-    '<button type="button" class="remove-btn" id="removeCartPromo">Убрать код</button></div>');
-  $('removeCartPromo').addEventListener('click', function () {
-    selectPromo('', true);
-    $('toCheckoutBtn').focus();
-  });
-  $('checkoutSummary').insertAdjacentHTML('beforebegin',
     '<div class="field order-promo"><label for="orderPromo">Промокод</label>' +
-    '<input id="orderPromo" type="text" maxlength="32" autocomplete="off" spellcheck="false" aria-describedby="orderPromoStatus">' +
+    '<div class="order-promo-controls"><input id="orderPromo" type="text" maxlength="32" autocomplete="off" spellcheck="false" aria-describedby="orderPromoStatus">' +
     '<button type="button" class="secondary-btn" id="applyOrderPromo">Применить</button> ' +
-    '<button type="button" class="secondary-btn" id="removeOrderPromo" hidden>Убрать код</button>' +
+    '<button type="button" class="secondary-btn" id="removeOrderPromo" hidden>Убрать код</button></div>' +
     '<p id="orderPromoStatus" role="status"></p></div>');
   $('orderPromo').value = selectedPromo;
   $('orderPromo').addEventListener('input', function () {
@@ -606,7 +602,7 @@
     var code = promoInput();
     if (code === NY27.code && NY27.isActive()) {
       selectPromo(code);
-      return;
+      return true;
     }
     promoFeedback = !code ? 'Введите промокод.' : code !== NY27.code ? 'Проверьте написание промокода.' :
       Date.now() < NY27.startsAt ? 'Промокод действует с 4 декабря по Минску.' :
@@ -617,6 +613,7 @@
     }
     else if (code) promoFeedback += ' Можно очистить поле и продолжить без кода.';
     renderSummary();
+    return false;
   }
   $('applyOrderPromo').addEventListener('click', applyOrderPromo);
   $('removeOrderPromo').addEventListener('click', function () {
@@ -687,11 +684,7 @@
     if (displayedPromoDiscount && !promoApplied()) {
       promoFeedback = 'Срок промокода истёк. Проверьте обновлённый итог перед отправкой.';
       render();
-      $('orderPromo').focus();
-      return;
-    }
-    if (promoInput() && promoInput() !== selectedPromo) {
-      applyOrderPromo();
+      show('viewCart');
       $('orderPromo').focus();
       return;
     }
@@ -714,6 +707,7 @@
           selectPromo('', true);
           promoFeedback = 'Промокод больше не действует для этого заказа. Проверьте новый итог перед отправкой.';
           renderSummary();
+          show('viewCart');
           $('orderPromo').focus();
           return;
         }
