@@ -1,6 +1,5 @@
-const { ITEMS } = require('../js/data.js');
-const hiddenCategories = new Set(['profiteroles', 'sandwiches', 'burgers', 'quiches', 'cheesecakes']);
-const catalog = Object.fromEntries(ITEMS.filter(item => item.type === 'ready-box' || item.type === 'set' || (item.type === 'snack' && !hiddenCategories.has(item.category))).map(item => [item.id, item]));
+const { catalog } = require('./catalog');
+const { NY27 } = require('../js/data.js');
 const MAX_ORDER_LINES = Object.keys(catalog).length;
 const lineTotal = (item, qty) => item.bundlePrice ? item.bundlePrice * qty / item.minQty : item.price * qty;
 const money = n => Number(n).toFixed(2) + ' BYN';
@@ -105,12 +104,13 @@ module.exports = async function handler(req, res) {
     }
     if (!Array.isArray(body.items) || !body.items.length || body.items.length > MAX_ORDER_LINES) return res.status(400).json({ error: 'Invalid items' });
     const seen = new Set();
-    let subtotal = 0, giftSubtotal = 0, discountBase = 0;
+    let subtotal = 0, giftSubtotal = 0, discountBase = 0, promoBase = 0;
     const copyItems = [];
     const lines = body.items.map(row => {
       const item = catalog[row.id], qty = row.quantity;
       if (!item || item.available === false || seen.has(row.id) || !Number.isInteger(qty) || qty < item.minQty || qty > 1000 || (qty - item.minQty) % item.qtyStep !== 0) throw new Error('Invalid item or quantity');
       seen.add(row.id); subtotal += lineTotal(item, qty);
+      if (NY27.eligible(item)) promoBase += lineTotal(item, qty);
       if (item.type !== 'set') {
         giftSubtotal += lineTotal(item, qty);
         if (!item.noDiscount) discountBase += lineTotal(item, qty);
@@ -121,13 +121,18 @@ module.exports = async function handler(req, res) {
     const GIFT_THRESHOLD = 200;
     const GIFT_ITEM_ID = 'br1'; // spinach roll (from 10.11.2026; before: small profiterole box from 300 BYN)
     const BIRTHDAY_DISCOUNT_RATE = 0.10;
-    const birthdayDiscount = discountBase > 0 && Boolean(body.birthdayDiscount);
-    const discount = birthdayDiscount ? Math.round(discountBase * BIRTHDAY_DISCOUNT_RATE * 100) / 100 : 0;
+    const promoCode = clean(body.promoCode, 32).toUpperCase();
+    if (promoCode && (promoCode !== NY27.code || !NY27.isActive() || promoBase <= 0)) {
+      return res.status(400).json({ error: 'invalid_promo' });
+    }
+    const birthdayDiscount = !promoCode && discountBase > 0 && Boolean(body.birthdayDiscount);
+    const discount = Math.round((promoCode ? promoBase * NY27.rate : birthdayDiscount ? discountBase * BIRTHDAY_DISCOUNT_RATE : 0) * 100) / 100;
     const giftItem = catalog[GIFT_ITEM_ID];
-    // Promos don't stack: no gift box when the birthday discount is applied.
-    const giftApplied = giftSubtotal >= GIFT_THRESHOLD && Boolean(giftItem) && !birthdayDiscount;
-    const discountedSubtotal = subtotal - discount;
+    // An applied discount replaces the automatic gift.
+    const giftApplied = giftSubtotal >= GIFT_THRESHOLD && Boolean(giftItem) && !birthdayDiscount && !promoCode;
+    const discountedSubtotal = Math.round((subtotal - discount) * 100) / 100;
     const delivery = method === 'pickup' ? 0 : method === 'minsk' ? (subtotal >= 500 ? 0 : 20) : null;
+    const total = Math.round((discountedSubtotal + (delivery ?? 0)) * 100) / 100;
     const orderId = 'DB-' + Date.now().toString(36).toUpperCase();
     const source = clean(body.source, 80);
     const rawUtm = body.utm && typeof body.utm === 'object' ? body.utm : {};
@@ -144,7 +149,7 @@ module.exports = async function handler(req, res) {
       '', 'Состав:', ...lines,
       giftApplied ? '🎁 Подарок: ' + giftItem.name + ' — ' + giftItem.weight.replace(/^Бокс №\d+ · /, '') + ' (бесплатно)' : '',
       '', 'Товары: ' + money(subtotal),
-      discount > 0 ? 'Скидка (день рождения, −10%): −' + money(discount) : '',
+      discount > 0 ? 'Скидка (' + (promoCode || 'день рождения') + ', −10%): −' + money(discount) : '',
       Boolean(body.birthday) && !birthdayDiscount && giftApplied ? '🎂 Именинник: выбрал подарок вместо скидки 10%' : '',
       'Доставка: ' + (delivery === null ? 'уточнить' : money(delivery)),
       'Предварительный итог: ' + (delivery === null ? money(discountedSubtotal) + ' + доставка' : money(discountedSubtotal + delivery))
@@ -188,14 +193,14 @@ module.exports = async function handler(req, res) {
       typeof cards[index] === 'number' ? sendOrderPhotos(token, chatId, cards[index], photos) : null));
     const copy = copyOrder({
       order_id: orderId, name, phone, telegram: nick, date, time, method, address, payment, guests, comment,
-      source, utm, channel: channelLabel(source, utm), items: copyItems, subtotal, discount, birthday: birthdayDiscount,
+      source, utm, channel: channelLabel(source, utm), items: copyItems, subtotal, discount, promo_code: promoCode || null, birthday: birthdayDiscount,
       gift: giftApplied ? { id: giftItem.id, title: giftItem.name, image: imageUrl(giftItem) } : null,
-      delivery, total: delivery === null ? discountedSubtotal : discountedSubtotal + delivery
+      delivery, total
     });
     const [results, copied] = await Promise.all([send(message).then(async cards => { await sendPhotos(cards); return cards; }), copy]);
     if (!results.some(Boolean)) return res.status(502).json({ error: 'Telegram delivery failed' });
     if (copied === false) await send('⚠️ Заявка ' + orderId + ' не сохранилась в календарь (база недоступна). Сама заявка выше — обработайте её как обычно.');
-    return res.status(200).json({ ok: true, orderId });
+    return res.status(200).json({ ok: true, orderId, total, discountedSubtotal });
   } catch (error) {
     if (error.message === 'Invalid item or quantity') return res.status(400).json({ error: error.message });
     console.error('Order request failed:', error);

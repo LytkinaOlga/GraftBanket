@@ -207,4 +207,18 @@ ITEMS.forEach(function (item) {
   }
 });
 
-if (typeof module !== "undefined") module.exports = { CATEGORIES, ITEMS };
+var NY27 = {
+  code: "NY27",
+  rate: 0.10,
+  startsAt: Date.parse("2026-12-04T00:00:00+03:00"),
+  endsAt: Date.parse("2026-12-31T00:00:00+03:00"),
+  isActive: function (now = Date.now()) {
+    return now >= this.startsAt && now < this.endsAt;
+  },
+  eligible: function (item) {
+    return !item.noDiscount && !(item.oldPrice > item.price) &&
+      (item.type === "ready-box" || item.category === "new-year" || item.category === "hot");
+  }
+};
+
+if (typeof module !== "undefined") module.exports = { CATEGORIES, ITEMS, NY27 };

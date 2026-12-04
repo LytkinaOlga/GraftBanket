@@ -41,10 +41,39 @@
   function giftAvailable() { return giftSubtotal() >= GIFT_THRESHOLD && !!giftItem(); }
   function birthdayChecked() { var box = $('birthdayDiscount'); return !!(box && box.checked && discountBase() > 0); }
   function birthdayPerk() { var picked = document.querySelector('input[name="birthdayPerk"]:checked'); return picked ? picked.value : 'discount'; }
-  function discountApplied() { return birthdayChecked() && (!giftAvailable() || birthdayPerk() === 'discount'); }
-  function giftEligible() { return giftAvailable() && !discountApplied(); }
+  function discountApplied() { return !promoApplied() && birthdayChecked() && (!giftAvailable() || birthdayPerk() === 'discount'); }
+  function giftEligible() { return giftAvailable() && !discountApplied() && !promoApplied(); }
   function discountBase() { return Object.keys(cart).reduce(function (sum, id) { return byId[id].type === 'set' || byId[id].noDiscount ? sum : sum + lineTotal(byId[id], cart[id]); }, 0); }
-  function discountAmount() { return discountApplied() ? Math.round(discountBase() * BIRTHDAY_DISCOUNT_RATE * 100) / 100 : 0; }
+  function promoBase() {
+    return Object.keys(cart).reduce(function (sum, id) {
+      return NY27.eligible(byId[id]) ? sum + lineTotal(byId[id], cart[id]) : sum;
+    }, 0);
+  }
+  function promoInput() { return $('orderPromo').value.trim().toUpperCase(); }
+  var promoKey = 'draftCateringOrderPromo';
+  var selectedPromo = '';
+  var promoFeedback = '';
+  var displayedPromoDiscount = 0;
+  try { selectedPromo = sessionStorage.getItem(promoKey) === NY27.code ? NY27.code : ''; } catch (_) {}
+
+  function selectPromo(value) {
+    selectedPromo = value;
+    promoFeedback = '';
+    $('orderPromo').value = value;
+    var offerButton = document.querySelector('.giveaway-offer-apply');
+    if (offerButton) offerButton.textContent = value ? 'Скидка появится в корзине' : 'Сохранить скидку';
+    try {
+      if (value) sessionStorage.setItem(promoKey, value);
+      else sessionStorage.removeItem(promoKey);
+    } catch (_) {}
+    render();
+  }
+
+  function promoApplied() { return selectedPromo === NY27.code && NY27.isActive() && promoBase() > 0; }
+  function discountAmount() {
+    if (promoApplied()) return Math.round(promoBase() * NY27.rate * 100) / 100;
+    return discountApplied() ? Math.round(discountBase() * BIRTHDAY_DISCOUNT_RATE * 100) / 100 : 0;
+  }
   function delivery() {
     var method = $('fulfillment').value;
     if (method === 'pickup') return 0;
@@ -213,15 +242,30 @@
     var discount = discountAmount();
     var afterDiscount = sub - discount;
     var choice = $('birthdayChoice'), hint = $('birthdayHint');
+    var applied = promoApplied();
+    displayedPromoDiscount = applied ? discount : 0;
+    var eligibleTotal = applied ? promoBase() : 0;
+    var status = promoFeedback;
+    if (!status && selectedPromo) {
+      if (!NY27.isActive()) status = 'Срок промокода истёк. Заказ можно оформить по текущему итогу.';
+      else if (!applied) status = 'Код сохранён. Скидка появится, когда в корзине будут подходящие товары.';
+      else {
+        status = 'Промокод применён. Экономия ' + money(discount) + '.';
+        if (eligibleTotal < sub) status += ' Скидка рассчитана на подходящие товары на сумму ' + money(eligibleTotal) + '.';
+        if (birthdayChecked() || giftAvailable()) status += ' Скидка по коду заменяет скидку именинника и подарок.';
+      }
+    }
+    $('orderPromoStatus').textContent = status;
+    $('removeOrderPromo').hidden = !selectedPromo;
     if (choice) {
-      $('birthdayDiscount').closest('label').hidden = discountBase() <= 0;
-      choice.hidden = !(birthdayChecked() && giftAvailable());
-      hint.hidden = !(birthdayChecked() && !giftAvailable());
+      $('birthdayDiscount').closest('label').hidden = applied || discountBase() <= 0;
+      choice.hidden = applied || !birthdayChecked() || !giftAvailable();
+      hint.hidden = applied || !birthdayChecked() || giftAvailable();
       $('birthdayDiscountValue').textContent = 'Экономия ' + money(Math.round(discountBase() * BIRTHDAY_DISCOUNT_RATE * 100) / 100);
       $('birthdayGiftValue').textContent = (giftItem() ? giftItem().weight + ' · ' : '') + 'стоимость ' + money(giftItem() ? giftItem().price : 0);
     }
     var html = '<div>Закуски: <strong>' + money(sub) + '</strong></div>';
-    if (discount > 0) html += '<div class="summary-discount">Скидка ко дню рождения (−10%): <strong>−' + money(discount) + '</strong></div>';
+    if (discount > 0) html += '<div class="summary-discount">Скидка ' + (promoApplied() ? 'по промокоду' : 'ко дню рождения') + ' (−10%): <strong>−' + money(discount) + '</strong></div>';
     html += '<div>Доставка: <strong>' + (fee === null ? 'уточнит администратор' : money(fee)) + '</strong></div>';
     if (giftEligible()) html += '<div class="summary-gift"><img src="' + giftItem().img + '" alt=""><div class="summary-gift-text"><div class="cart-gift-row"><strong>' + esc(giftItem().name) + '</strong><span class="cart-gift-tag">В подарок</span></div><span><span class="cart-gift-strike">' + money(giftItem().price) + '</span>Бесплатно</span><div class="cart-gift-note">Не суммируется со скидкой именинникам</div></div></div>';
     html += '<div>Предварительный итог: <strong>' + (fee === null ? money(afterDiscount) + ' + доставка' : money(afterDiscount + fee)) + '</strong></div>';
@@ -523,6 +567,85 @@
   $('fulfillment').addEventListener('change', updateMethod);
   $('eventDate').addEventListener('input', updateMethod);
   $('eventTime').addEventListener('input', validateTime);
+  $('checkoutSummary').insertAdjacentHTML('beforebegin',
+    '<div class="field order-promo"><label for="orderPromo">Промокод</label>' +
+    '<input id="orderPromo" type="text" maxlength="32" autocomplete="off" spellcheck="false" aria-describedby="orderPromoStatus">' +
+    '<button type="button" class="secondary-btn" id="applyOrderPromo">Применить</button> ' +
+    '<button type="button" class="secondary-btn" id="removeOrderPromo" hidden>Убрать код</button>' +
+    '<p id="orderPromoStatus" role="status"></p></div>');
+  $('orderPromo').value = selectedPromo;
+  $('orderPromo').addEventListener('input', function () {
+    promoFeedback = '';
+    renderSummary();
+  });
+  function applyOrderPromo() {
+    var code = promoInput();
+    if (code === NY27.code && NY27.isActive()) {
+      selectPromo(code);
+      return;
+    }
+    promoFeedback = !code ? 'Введите промокод.' : code !== NY27.code ? 'Проверьте написание промокода.' :
+      Date.now() < NY27.startsAt ? 'Промокод действует с 4 декабря по Минску.' :
+      'Срок промокода истёк. Можно оформить заказ без него.';
+    if (selectedPromo && promoApplied()) {
+      promoFeedback += ' Прежний код по-прежнему применён.';
+      $('orderPromo').value = selectedPromo;
+    }
+    else if (code) promoFeedback += ' Можно очистить поле и продолжить без кода.';
+    renderSummary();
+  }
+  $('applyOrderPromo').addEventListener('click', applyOrderPromo);
+  $('removeOrderPromo').addEventListener('click', function () {
+    selectPromo('');
+    $('orderPromo').focus();
+  });
+  $('orderPromo').addEventListener('keydown', function (event) {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      applyOrderPromo();
+    }
+  });
+
+  var promoBanner = $('giveawayPromo');
+  if (promoBanner && new URLSearchParams(location.search).get('promo') === NY27.code) {
+    promoBanner.hidden = false;
+    var active = NY27.isActive();
+    if (!active) {
+      promoBanner.textContent = Date.now() < NY27.startsAt ?
+        'Акция начнётся 4 декабря по Минску.' : 'Акция закончилась 30 декабря.';
+    } else {
+      promoBanner.innerHTML =
+        '<div class="giveaway-offer-value"><div class="giveaway-offer-brand" aria-label="Draft Catering"><strong>’DRAFT</strong><span>CATERING</span></div><p class="giveaway-offer-title">Твой подарок<br>к празднику</p>' +
+        '<strong>−10%</strong></div>' +
+        '<div class="giveaway-offer-content">' +
+        '<p class="giveaway-offer-details">На новогодние блюда, горячее<br class="giveaway-offer-break"> и готовые боксы.</p>' +
+        '<div class="giveaway-offer-actions">' +
+        '<div class="giveaway-offer-code"><span>Промокод</span><strong>' + esc(NY27.code) + '</strong></div>' +
+        '<button type="button" class="giveaway-offer-apply">Сохранить скидку <span aria-hidden="true">→</span></button></div>' +
+        '<p class="giveaway-offer-deadline">До 30 декабря включительно</p></div>';
+      var activatePromo = promoBanner.querySelector('.giveaway-offer-apply');
+      if (selectedPromo === NY27.code) activatePromo.textContent = 'Скидка появится в корзине';
+      activatePromo.setAttribute('aria-live', 'polite');
+      activatePromo.addEventListener('click', function () {
+        selectPromo(NY27.code);
+      });
+      if (navigator.clipboard) {
+        var copyPromo = document.createElement('button');
+        copyPromo.type = 'button';
+        copyPromo.className = 'giveaway-offer-copy';
+        copyPromo.textContent = 'Скопировать код';
+        copyPromo.addEventListener('click', async function () {
+          try {
+            await navigator.clipboard.writeText(NY27.code);
+            copyPromo.textContent = 'Скопировано';
+          } catch (_) {
+            copyPromo.textContent = 'Выделите и скопируйте код';
+          }
+        });
+        activatePromo.after(copyPromo);
+      }
+    }
+  }
   $('birthdayDiscount').addEventListener('change', render);
   document.querySelectorAll('input[name="birthdayPerk"]').forEach(function (radio) { radio.addEventListener('change', render); });
   $('eventDate').min = new Date().toISOString().slice(0, 10);
@@ -545,12 +668,23 @@
   }
   submitOrderButton.addEventListener('click', async function () {
     if (!lineCount() || !updateCheckoutFeedback()) return;
+    if (displayedPromoDiscount && !promoApplied()) {
+      promoFeedback = 'Срок промокода истёк. Проверьте обновлённый итог перед отправкой.';
+      render();
+      $('orderPromo').focus();
+      return;
+    }
+    if (promoInput() && promoInput() !== selectedPromo) {
+      applyOrderPromo();
+      $('orderPromo').focus();
+      return;
+    }
     var button = this;
     var payload = {
       name: $('customerName').value.trim(), phone: $('phone').value.trim(), telegramNick: $('tgNick').value.trim(),
       eventDate: $('eventDate').value, eventTime: $('eventTime').value, payment: paymentMethod(), guests: $('guests').value.trim() ? +$('guests').value.trim() : null,
       fulfillment: $('fulfillment').value, address: $('fulfillment').value === 'pickup' ? '' : $('address').value.trim(), comment: $('comment').value.trim(),
-      birthdayDiscount: discountApplied(), birthday: birthdayChecked(),
+      birthdayDiscount: discountApplied(), birthday: birthdayChecked(), promoCode: promoApplied() ? selectedPromo : '',
       items: Object.keys(cart).map(function (id) { return { id: id, quantity: cart[id] }; }),
       source: currentUtm().source || 'site',
       utm: { medium: currentUtm().medium || '', campaign: currentUtm().campaign || '', content: currentUtm().content || '' }
@@ -558,15 +692,24 @@
     button.disabled = true; button.textContent = 'Отправляем…';
     try {
       var response = await fetch('/api/order', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-      if (!response.ok) throw new Error('request failed');
       var result = await response.json().catch(function () { return {}; });
+      if (!response.ok) {
+        if (result.error === 'invalid_promo') {
+          selectPromo('');
+          promoFeedback = 'Промокод больше не действует для этого заказа. Проверьте новый итог перед отправкой.';
+          renderSummary();
+          $('orderPromo').focus();
+          return;
+        }
+        throw new Error('request failed');
+      }
       var fee = delivery();
-      var revenue = Math.round((subtotal() - discountAmount() + (fee || 0)) * 100) / 100;
+      var revenue = result.total ?? Math.round((subtotal() - discountAmount() + (fee || 0)) * 100) / 100;
       var purchaseProducts = Object.keys(cart).map(function (id) { return ecommerceProduct(byId[id], cart[id]); });
       pushEcommerce('purchase', purchaseProducts, { id: result.orderId || (payload.eventDate + '-' + Date.now()), revenue: revenue });
-      if (typeof window.fbq === 'function') window.fbq('track', 'Lead', { value: Math.round((subtotal() - discountAmount()) * 100) / 100, currency: 'BYN' });
+      if (typeof window.fbq === 'function') window.fbq('track', 'Lead', { value: result.discountedSubtotal ?? Math.round((subtotal() - discountAmount()) * 100) / 100, currency: 'BYN' });
       if (typeof window.ym === 'function') window.ym(113018653, 'reachGoal', 'order_submit_success', payload.guests ? { order_price: revenue, guests: payload.guests } : { order_price: revenue });
-      cart = {}; saveCart(); render(); $('checkoutForm').reset(); fieldValid('fieldTime', true); updateMethod(); show('viewSuccess');
+      cart = {}; saveCart(); $('checkoutForm').reset(); selectPromo(''); fieldValid('fieldTime', true); updateMethod(); show('viewSuccess');
     } catch (_) { alert('Не удалось отправить заявку. Данные сохранены — попробуйте ещё раз позднее.'); }
     finally { button.disabled = false; button.textContent = 'Отправить заявку'; }
   });

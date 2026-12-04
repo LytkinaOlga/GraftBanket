@@ -78,3 +78,135 @@
   .faq-page { scroll-margin-top:90px; }
 }
 
+
+/* New Year offer shown after an Instagram Direct link. */
+.giveaway-offer {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.65fr);
+  align-items: center;
+  gap: clamp(18px, 3vw, 42px);
+  margin: 16px 0 24px;
+  padding: clamp(24px, 4vw, 44px) clamp(36px, 8vw, 114px);
+  border-radius: 18px;
+  background: #14251d;
+  color: #fff3dc;
+  box-shadow: 0 12px 30px rgb(23 55 43 / 14%);
+}
+.giveaway-offer::before, .giveaway-offer::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-block: 0;
+  width: min(20%, 185px);
+  background: url('/assets/new-year-2027/giveaway-reference.png') left -17px center / auto 143% no-repeat;
+  pointer-events: none;
+}
+.giveaway-offer::before {
+  left: 0;
+  mask-image: linear-gradient(to right, #000 55%, transparent);
+}
+.giveaway-offer::after {
+  right: 0;
+  background-position: right -17px center;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 68%, 72% 68%, 72% 39%, 0 39%);
+  mask-image: linear-gradient(to left, #000 55%, transparent);
+}
+.boxes-hero .giveaway-offer p { max-width: none; margin: 0; color: #fff3dc; line-height: 1.4; }
+.giveaway-offer-value {
+  display: grid;
+  gap: 8px;
+  text-align: center;
+  padding-right: clamp(14px, 2.7vw, 38px);
+  border-right: 1px solid rgb(248 214 136 / 35%);
+}
+.boxes-hero .giveaway-offer .giveaway-offer-title {
+  font: 500 clamp(20px, 2.6vw, 34px)/1.13 Georgia, serif;
+}
+.giveaway-offer-value > strong {
+  color: #f7d783;
+  font: italic 400 clamp(58px, 8vw, 112px)/.95 Georgia, serif;
+  letter-spacing: -.075em;
+  white-space: nowrap;
+  text-shadow: 0 0 20px rgb(245 198 92 / 23%);
+}
+.giveaway-offer-content { display: grid; gap: 14px; }
+.boxes-hero .giveaway-offer .giveaway-offer-details { font-size: clamp(15px, 1.7vw, 21px); }
+.giveaway-offer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.giveaway-offer-code {
+  display: grid;
+  justify-items: center;
+  border: 1px dashed #ebcb81;
+  border-radius: 10px;
+  padding: 5px 12px;
+}
+.giveaway-offer-code span { color: #fff3dc; font-size: 12px; }
+.giveaway-offer-code strong { font-size: 24px; letter-spacing: .06em; line-height: 1.05; }
+.giveaway-offer-actions button {
+  min-height: 44px;
+  padding: 8px 13px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.giveaway-offer-apply span { margin-left: 4px; }
+.giveaway-offer-actions .giveaway-offer-apply { color: #18251c; background: linear-gradient(125deg,#ffe6a5,#edb65f); }
+.giveaway-offer-actions .giveaway-offer-copy { color: #fff3dc; border-color: #e8bb6d; background: #14251d; }
+.giveaway-offer-actions button:focus-visible { outline: 2px solid #fff3dc; outline-offset: 3px; }
+.boxes-hero .giveaway-offer .giveaway-offer-deadline { color: #f3e4c7; font-size: 13px; }
+.giveaway-offer-brand { display: none; }
+@media (max-width: 759px) {
+  .giveaway-offer {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: clamp(24px, 7vw, 42px) clamp(20px, 6vw, 36px) clamp(48px, 12vw, 76px);
+    text-align: center;
+    background: radial-gradient(ellipse at 50% 35%, #172f25, #0d1e16 83%);
+  }
+  .giveaway-offer::before {
+    inset: 0;
+    width: 100%;
+    background: url('/assets/new-year-2027/giveaway-mobile-reference.png') center / 104% 108% no-repeat;
+    mask-image: none;
+    clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 0 1%, 31% 1%, 23% 12%, 12% 35%, 12% 65%, 24% 83%, 41% 91%, 65% 91%, 87% 80%, 89% 31%, 78% 1%, 31% 1%, 0 1%);
+  }
+  .giveaway-offer::after { display: none; }
+  .giveaway-offer-value { gap: 9px; padding: 0; border: 0; }
+  .giveaway-offer-brand {
+    display: grid;
+    justify-self: center;
+    gap: 2px;
+    margin-bottom: 5px;
+    line-height: 1;
+    letter-spacing: .16em;
+  }
+  .giveaway-offer-brand strong { font: 600 18px/1 Georgia, serif; letter-spacing: .15em; }
+  .giveaway-offer-brand span { font-size: 9px; }
+  .boxes-hero .giveaway-offer .giveaway-offer-title { font-size: clamp(25px, 7vw, 40px); }
+  .giveaway-offer-value > strong {
+    width: fit-content;
+    margin-inline: auto;
+    font-size: clamp(66px, 18vw, 110px);
+    color: #f7ce75;
+    background: linear-gradient(168deg, #fff5cb 6%, #ffd372 45%, #c47e20 86%);
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .giveaway-offer-content { gap: 12px; }
+  .giveaway-offer-actions {
+    display: grid;
+    justify-items: center;
+    justify-self: center;
+    width: min(100%, 285px);
+    gap: 8px;
+  }
+  .giveaway-offer-code { margin-bottom: 3px; padding: 5px 16px 7px; }
+  .giveaway-offer-code strong { font-size: 28px; }
+  .giveaway-offer-actions button { width: 100%; font-size: 14px; }
+  .giveaway-offer-break { display: none; }
+}
