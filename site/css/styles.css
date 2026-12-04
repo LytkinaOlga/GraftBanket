@@ -724,6 +724,14 @@ a { color: inherit; text-decoration: none; }
   padding: 16px;
 }
 
+#viewCheckout .overlay-body {
+  overflow-x: hidden;
+  overscroll-behavior-x: none;
+  touch-action: pan-y pinch-zoom;
+}
+#checkoutForm, #checkoutForm .field { min-width: 0; }
+#checkoutForm input, #checkoutForm select, #checkoutForm textarea { min-width: 0; max-width: 100%; }
+
 .overlay-footer {
   padding: 16px;
   padding-bottom: calc(16px + env(safe-area-inset-bottom));
