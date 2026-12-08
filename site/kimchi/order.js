@@ -11,7 +11,7 @@ if (location.hostname === 'www.draftcatering.by' || location.hostname === 'draft
 }
 
 const form = document.querySelector('#order form');
-const statusMessage = form.querySelector('[role="status"]');
+const statusMessage = document.querySelector('#order [role="status"]');
 const submitButton = form.querySelector('button[type="submit"]');
 const { eventDate, phone } = form.elements;
 const products = ITEMS.filter(item => item.category === 'kimchi');
@@ -22,6 +22,7 @@ const cartItems = form.querySelector('.cart-items');
 const emptyCart = document.querySelector('.empty-cart');
 const storageKey = 'draft-kimchi-cart';
 const cart = new Map();
+let confirmed = false;
 
 try {
   const stored = JSON.parse(localStorage.getItem(storageKey)) || {};
@@ -62,7 +63,7 @@ function renderCart() {
   cartItems.replaceChildren(...lines);
   form.querySelector('.cart-total').textContent = total + ' BYN';
   form.hidden = count === 0;
-  emptyCart.hidden = count > 0;
+  emptyCart.hidden = count > 0 || confirmed;
 }
 
 for (const card of cards) {
@@ -80,6 +81,7 @@ for (const card of cards) {
     } catch {
       // Storage is optional.
     }
+    confirmed = false;
     renderCart();
     statusMessage.textContent = '';
     if (button.hidden || button.closest('[hidden]')) {
@@ -94,19 +96,40 @@ if (selectedCard) {
   requestAnimationFrame(() => selectedCard.scrollIntoView());
 }
 eventDate.min = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Minsk' }).format(new Date());
-form.addEventListener('input', () => phone.setCustomValidity(''));
+form.noValidate = true;
+form.addEventListener('input', () => {
+  phone.setCustomValidity('');
+  if (!submitButton.disabled) statusMessage.textContent = '';
+});
 submitButton.disabled = false;
 renderCart();
 
 form.addEventListener('submit', async event => {
   event.preventDefault();
   if (submitButton.disabled || !cart.size) return;
-  const data = Object.fromEntries(new FormData(form));
-  if (!/^\d{10,15}$/.test(data.phone.replace(/\D/g, ''))) {
-    phone.setCustomValidity('Введите номер телефона с кодом страны.');
-    phone.reportValidity();
+  const digits = phone.value.replace(/\D/g, '');
+  const localNumber = /^(25|29|33|44)\d{7}$/.test(digits);
+  phone.setCustomValidity(digits && !localNumber && !/^\d{10,15}$/.test(digits)
+    ? 'Укажите телефон с кодом или номер вида 29 123-45-67.'
+    : '');
+
+  const fieldErrors = [
+    [form.elements.name, 'Введите имя, минимум два символа.'],
+    [phone, 'Укажите телефон.'],
+    [eventDate, 'Выберите сегодняшнюю или более позднюю дату.'],
+    [form.elements.eventTime, 'Укажите желаемое время получения.']
+  ];
+  const invalid = fieldErrors.find(([field]) => !field.validity.valid);
+  if (invalid) {
+    const [field, message] = invalid;
+    statusMessage.textContent = field.validity.customError ? field.validationMessage : message;
+    field.focus();
+    field.reportValidity();
     return;
   }
+
+  const data = Object.fromEntries(new FormData(form));
+  if (localNumber) data.phone = '+375' + digits;
 
   const items = [...cart].map(([id, quantity]) => ({ id, quantity }));
   const payload = {
@@ -132,6 +155,7 @@ form.addEventListener('submit', async event => {
     const result = await response.json();
     if (!response.ok || !result.ok) throw new Error(result.error);
     sent = true;
+    confirmed = true;
     statusMessage.textContent = 'Заявка ' + result.orderId + ' принята. Мы позвоним для подтверждения.';
     form.reset();
     cart.clear();
@@ -141,9 +165,15 @@ form.addEventListener('submit', async event => {
       // Storage is optional.
     }
     renderCart();
+    statusMessage.focus();
     if (typeof window.ym === 'function') window.ym(113018653, 'reachGoal', 'order_submit_success', { order_price: result.total, product: 'kimchi' });
-  } catch {
-    if (!sent) statusMessage.textContent = 'Заявку не удалось отправить. Попробуйте ещё раз или позвоните +375 29 570-47-49.';
+  } catch (error) {
+    if (!sent) {
+      statusMessage.textContent = error.message === 'Date is in the past'
+        ? 'Выберите сегодняшнюю или более позднюю дату.'
+        : 'Не удалось подтвердить отправку. Позвоните +375 29 570-47-49, чтобы уточнить статус заявки.';
+      statusMessage.focus();
+    }
   } finally {
     submitButton.disabled = false;
   }
