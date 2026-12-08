@@ -3,7 +3,7 @@
   var KEY = 'draftbanket_cart_v2';
   // Root-relative image paths so the cart and search also work on inner pages.
   ITEMS.forEach(function (item) { if (item.img && item.img.indexOf('assets/') === 0) item.img = '/' + item.img; });
-  var hiddenCategories = new Set(['profiteroles', 'sandwiches', 'burgers', 'quiches', 'cheesecakes']);
+  var hiddenCategories = new Set(['profiteroles', 'sandwiches', 'burgers', 'quiches', 'cheesecakes', 'kimchi']);
   var products = ITEMS.filter(function (item) {
     return item.type === 'ready-box' || item.type === 'set' || (item.type === 'snack' && !hiddenCategories.has(item.category));
   });

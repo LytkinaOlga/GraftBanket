@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ru-BY">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Купить кимчи в Минске — 500 г и 1 кг | Draft Kitchen</title>
+  <meta name="description" content="Острая ферментированная капуста кимчи от Draft Kitchen. 500 г — 20 BYN, 1 кг — 35 BYN. Самовывоз в Минске, ул. Нововиленская, 51.">
+  <link rel="canonical" href="https://www.draftcatering.by/kimchi/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://www.draftcatering.by/kimchi/">
+  <meta property="og:title" content="Капуста кимчи в Минске | Draft Kitchen">
+  <meta property="og:description" content="Ферментируем сами и продаём от одной банки. Самовывоз из Draft Bistro.">
+  <meta property="og:image" content="https://www.draftcatering.by/assets/kimchi/1-kg.webp">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="preload" href="/assets/kimchi/anton-kimchi.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/kimchi/style.css">
+  <script defer src="/js/data.js"></script>
+  <script defer src="/kimchi/order.js"></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "ProductGroup",
+    "name": "Ферментированная капуста кимчи Draft Kitchen",
+    "description": "Острая ферментированная пекинская капуста с самовывозом из Draft Bistro в Минске.",
+    "url": "https://www.draftcatering.by/kimchi/",
+    "brand": {"@type": "Brand", "name": "Draft Kitchen"},
+    "productGroupID": "draft-kimchi",
+    "variesBy": "https://schema.org/size",
+    "hasVariant": [
+      {"@type":"Product","name":"Капуста кимчи Draft Kitchen, 500 г","sku":"kimchi-500","size":"500 г","image":"https://www.draftcatering.by/assets/kimchi/500-g.webp","offers":{"@type":"Offer","url":"https://www.draftcatering.by/kimchi/?size=500","price":20,"priceCurrency":"BYN"}},
+      {"@type":"Product","name":"Капуста кимчи Draft Kitchen, 1 кг","sku":"kimchi-1000","size":"1 кг","image":"https://www.draftcatering.by/assets/kimchi/1-kg.webp","offers":{"@type":"Offer","url":"https://www.draftcatering.by/kimchi/?size=1000","price":35,"priceCurrency":"BYN"}}
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="top wrap">
+    <a class="brand" href="/">Draft Kitchen</a>
+    <a class="phone" href="tel:+375295704749">+375 29 570-47-49</a>
+    <a class="cart-link" href="#order" aria-label="Корзина, 0 банок">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 8h14l2 13H3L5 8Z M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+      <span class="cart-count" aria-hidden="true">0</span>
+    </a>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="title">
+      <picture class="hero-photo" aria-hidden="true">
+        <source media="(max-width: 640px)" srcset="/assets/kimchi/hero-mobile.webp">
+        <img src="/assets/kimchi/hero.webp" alt="" fetchpriority="high">
+      </picture>
+      <div class="hero-wordmark" lang="en" aria-hidden="true">K<span class="wordmark-i"><span>I</span></span>MCH<span class="wordmark-i"><span>I</span></span></div>
+      <h1 id="title">Капуста кимчи в Минске</h1>
+      <a class="button hero-button" href="#jars">Выбрать <span aria-hidden="true">↓</span></a>
+    </section>
+    <section class="wrap products" id="jars" aria-labelledby="jars-title">
+      <h2 id="jars-title">Кимчи Draft Kitchen: фасовки и цены</h2>
+      <p>Готовим кимчи из ферментированной пекинской капусты в Минске. Для первого знакомства подойдёт баночка 500 г.</p>
+      <div class="jars">
+        <article class="jar" id="jar-500" data-id="kimchi-500">
+          <img src="/assets/kimchi/500-g.webp" width="800" height="731" loading="lazy" decoding="async" alt="Банка кимчи Draft Kitchen, 500 г">
+          <div class="jar-info">
+            <div><h3>500 г</h3><p>20 BYN</p></div>
+            <button type="button" class="button buy" data-change="1" aria-label="Купить кимчи, 500 г" disabled>Купить</button>
+            <div class="stepper" hidden>
+              <button type="button" data-change="-1" aria-label="Убрать одну банку, 500 г">−</button>
+              <output aria-label="Количество банок, 500 г">0</output>
+              <button type="button" data-change="1" aria-label="Добавить одну банку, 500 г">+</button>
+            </div>
+          </div>
+        </article>
+        <article class="jar" id="jar-1000" data-id="kimchi-1000">
+          <img src="/assets/kimchi/1-kg.webp" width="800" height="731" loading="lazy" decoding="async" alt="Банка кимчи Draft Kitchen, 1 кг">
+          <div class="jar-info">
+            <div><h3>1 кг</h3><p>35 BYN</p></div>
+            <button type="button" class="button buy" data-change="1" aria-label="Купить кимчи, 1 кг" disabled>Купить</button>
+            <div class="stepper" hidden>
+              <button type="button" data-change="-1" aria-label="Убрать одну банку, 1 кг">−</button>
+              <output aria-label="Количество банок, 1 кг">0</output>
+              <button type="button" data-change="1" aria-label="Добавить одну банку, 1 кг">+</button>
+            </div>
+          </div>
+        </article>
+      </div>
+      <noscript><p>Для заявки позвоните <a href="tel:+375295704749">+375 29 570-47-49</a>.</p></noscript>
+    </section>
+    <div class="wrap details">
+      <section id="pickup" aria-labelledby="pickup-title">
+        <h2 id="pickup-title">Самовывоз и доставка</h2>
+        <p>Самовывоз из Draft Bistro, Минск, ул. Нововиленская, 51, ежедневно с 10:00 до 23:00. Если нужно другое время, согласуем его по телефону.</p>
+        <p>Для крупного заказа выберите «Обсудить доставку». Условия и стоимость доставки согласуем по телефону. В корзине указана сумма за кимчи.</p>
+      </section>
+      <section aria-labelledby="about-title">
+        <h2 id="about-title">Состав и вкус</h2>
+        <p>Кимчи — корейская закуска. Ферментация даёт капусте характерную кислинку, а чили — остроту.</p>
+        <p>Пекинская капуста, дайкон, морковь, зелёный лук, чеснок, имбирь, сладкий перец, перец чили, хлопья чили, кайенский перец, паприка, рыбный соус и груша.</p>
+      </section>
+    </div>
+    <section class="order wrap" id="order" aria-labelledby="order-title">
+      <div><h2 id="order-title">Оставить заявку</h2><p>Добавьте кимчи в корзину, укажите телефон и удобное время. Позвоним, чтобы подтвердить наличие и договориться о получении. Оплата при получении картой или наличными.</p></div>
+      <p class="empty-cart">Корзина пока пуста. <a href="#jars">Выбрать кимчи</a></p>
+      <form hidden>
+        <ul class="cart-items" aria-label="Состав заявки"></ul>
+        <div class="fields">
+          <label>Имя<input name="name" autocomplete="given-name" minlength="2" maxlength="80" required></label>
+          <label>Телефон<input name="phone" type="tel" autocomplete="tel" placeholder="+375" maxlength="40" required></label>
+          <label>Желаемая дата<input name="eventDate" type="date" required></label>
+          <label>Желаемое время<input name="eventTime" type="time" required></label>
+          <label>Получение<span class="select-field"><select name="fulfillment"><option value="pickup">Самовывоз</option><option value="other">Обсудить доставку</option></select></span></label>
+          <label>Оплата при получении<span class="select-field"><select name="payment"><option value="card">Картой</option><option value="cash">Наличными</option></select></span></label>
+        </div>
+        <div class="submit-row"><output class="cart-total" aria-live="polite">0 BYN</output><button class="button" type="submit" disabled>Отправить заявку</button></div>
+      </form>
+      <p class="status" role="status"></p>
+    </section>
+  </main>
+  <footer class="wrap"><a href="/">Draft Catering</a><a href="tel:+375295704749">+375 29 570-47-49</a></footer>
+</body>
+</html>

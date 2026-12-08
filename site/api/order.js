@@ -94,15 +94,17 @@ module.exports = async function handler(req, res) {
     const guests = Number.isInteger(body.guests) && body.guests >= 1 && body.guests <= 1000 ? body.guests : null;
     const method = clean(body.fulfillment, 12);
     // The address field is only shown for delivery; a value typed before switching to pickup must not reach the admins.
+    const kimchiOnly = Array.isArray(body.items) && body.items.length > 0 && body.items.every(row => catalog[row?.id]?.category === 'kimchi');
     const address = method === 'pickup' ? '' : clean(body.address, 200);
     const comment = clean(body.comment, 500), nick = clean(body.telegramNick, 80);
     const digits = phone.replace(/\D/g, '');
-    if (name.length < 2 || digits.length < 10 || digits.length > 15 || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time) || !['cash', 'card'].includes(payment) || !['pickup', 'minsk', 'other'].includes(method) || (method !== 'pickup' && address.length < 3)) return res.status(400).json({ error: 'Invalid contact details' });
+    if (name.length < 2 || digits.length < 10 || digits.length > 15 || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time) || !['cash', 'card'].includes(payment) || !['pickup', 'minsk', 'other'].includes(method) || (method !== 'pickup' && address.length < 3 && !(kimchiOnly && method === 'other'))) return res.status(400).json({ error: 'Invalid contact details' });
     if (date < new Date().toISOString().slice(0, 10)) return res.status(400).json({ error: 'Date is in the past' });
     if (date === '2026-12-31' && (method !== 'pickup' || time > '19:00')) {
       return res.status(400).json({ error: 'December 31 orders are pickup only until 19:00' });
     }
     if (!Array.isArray(body.items) || !body.items.length || body.items.length > MAX_ORDER_LINES) return res.status(400).json({ error: 'Invalid items' });
+    if (kimchiOnly && method === 'minsk') return res.status(400).json({ error: 'Delivery must be agreed separately' });
     const seen = new Set();
     let subtotal = 0, giftSubtotal = 0, discountBase = 0, promoBase = 0;
     const copyItems = [];
@@ -111,7 +113,7 @@ module.exports = async function handler(req, res) {
       if (!item || item.available === false || seen.has(row.id) || !Number.isInteger(qty) || qty < item.minQty || qty > 1000 || (qty - item.minQty) % item.qtyStep !== 0) throw new Error('Invalid item or quantity');
       seen.add(row.id); subtotal += lineTotal(item, qty);
       if (NY27.eligible(item)) promoBase += lineTotal(item, qty);
-      if (item.type !== 'set') {
+      if (item.type !== 'set' && item.category !== 'kimchi') {
         giftSubtotal += lineTotal(item, qty);
         if (!item.noDiscount) discountBase += lineTotal(item, qty);
       }

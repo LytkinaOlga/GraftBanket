@@ -31,6 +31,8 @@ function placeholderImg(emoji, bg) {
 }
 
 const ITEMS = [
+  { id: "kimchi-500", type: "snack", category: "kimchi", name: "Капуста кимчи — 500 г", weight: "500 г", price: 20, img: "assets/kimchi/500-g.webp", url: "/kimchi/?size=500", minQty: 1, qtyStep: 1, noDiscount: true },
+  { id: "kimchi-1000", type: "snack", category: "kimchi", name: "Капуста кимчи — 1 кг", weight: "1 кг", price: 35, img: "assets/kimchi/1-kg.webp", url: "/kimchi/?size=1000", minQty: 1, qtyStep: 1, noDiscount: true },
   // Брускетты
   { id: "b1", category: "bruschette", name: "Брускетта с лососем и крем-сыром", weight: "40 г", price: 5.50, composition: "Хрустящая чиабатта, слабосолёный лосось, крем-сыр", description: "Нежный лосось и сливочный крем-сыр на хрустящей чиабатте.", img: "assets/bruschette/salmon-cream-cheese.jpg" },
   { id: "b2", category: "bruschette", name: "Брускетта с креветкой и муссом из авокадо", weight: "40 г", price: 5.00, composition: "Хрустящая чиабатта, креветка, мусс из авокадо", description: "Свежая закуска с нежным муссом из авокадо и креветкой.", img: "assets/bruschette/shrimp-avocado-green.jpg" },
@@ -201,7 +203,7 @@ ITEMS.push(
 
 ITEMS.forEach(function (item) {
   if (!item.type) item.type = item.category === "sets" ? "legacy-placeholder" : "snack";
-  if (item.type === "snack") {
+  if (item.type === "snack" && DEMO_RULES[item.category]) {
     item.minQty = DEMO_RULES[item.category][0];
     item.qtyStep = DEMO_RULES[item.category][1];
   }
@@ -216,7 +218,7 @@ var NY27 = {
     return now >= this.startsAt && now < this.endsAt;
   },
   eligible: function (item) {
-    return item.type !== "set";
+    return item.type !== "set" && item.category !== "kimchi";
   }
 };
 
