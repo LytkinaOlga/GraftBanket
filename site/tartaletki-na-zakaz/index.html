@@ -318,7 +318,7 @@ fbq('track', 'PageView');
               <div class="field-error">Укажите корректный номер телефона</div>
             </div>
             <div class="field" id="fieldDate"><label for="eventDate">Дата доставки или самовывоза</label><input type="date" id="eventDate" /><div class="field-error">Выберите будущую дату</div></div>
-            <div class="field" id="fieldTime"><label for="eventTime" id="eventTimeLabel">Время самовывоза</label><input type="time" id="eventTime" step="900" /><div class="field-error">Укажите время — не раньше текущего</div></div>
+            <div class="field" id="fieldTime"><label for="eventTime" id="eventTimeLabel">Время доставки или самовывоза</label><input type="time" id="eventTime" step="900" /><div class="field-error">Укажите время — не раньше текущего</div></div>
             <div class="field" id="fieldMethod"><label for="fulfillment">Как получите заказ</label><select id="fulfillment"><option value="pickup">Самовывоз — Минск, Нововиленская 51</option><option value="minsk">Доставка в пределах МКАД</option><option value="other">Другое место — обсудить с администратором</option></select></div>
             <div class="field" id="fieldAddress" hidden><label for="address">Адрес или район доставки</label><input type="text" id="address" autocomplete="street-address" /><div class="field-error">Укажите адрес или район</div></div>
             <div class="field" id="fieldPayment"><span class="field-label">Способ оплаты</span><div class="payment-options" role="radiogroup" aria-label="Способ оплаты"><label class="payment-option"><input type="radio" name="payment" value="cash" /><span>💵 Наличными</span></label><label class="payment-option"><input type="radio" name="payment" value="card" /><span>💳 Картой</span></label></div><div class="field-error">Выберите способ оплаты</div></div>
@@ -365,6 +365,6 @@ fbq('track', 'PageView');
   </div>
 
   <script src="/js/data.js?v=20261215-mimosa" charset="UTF-8"></script>
-  <script src="/js/app.js?v=20261204-ny27-choice" charset="UTF-8"></script>
+  <script src="/js/app.js?v=20261217-checkout-time" charset="UTF-8"></script>
   <script src="/js/reviews.js?v=d579923a-utf8" charset="UTF-8" defer></script>
 </body></html>

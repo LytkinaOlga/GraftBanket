@@ -398,7 +398,6 @@
     if ($('eventTime').value || $('fieldTime').classList.contains('invalid')) validateTime();
     var pickup = method.value === 'pickup';
     $('fieldAddress').hidden = pickup;
-    $('eventTimeLabel').textContent = pickup ? 'Время самовывоза' : 'Время доставки';
     renderSummary();
   }
   function paymentMethod() { var picked = document.querySelector('input[name="payment"]:checked'); return picked ? picked.value : ''; }
