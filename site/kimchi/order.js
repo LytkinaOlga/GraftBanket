@@ -156,7 +156,7 @@ form.addEventListener('submit', async event => {
     if (!response.ok || !result.ok) throw new Error(result.error);
     sent = true;
     confirmed = true;
-    statusMessage.textContent = 'Заявка ' + result.orderId + ' принята. Мы позвоним для подтверждения.';
+    statusMessage.textContent = 'Заявка ' + result.orderId + ' принята. Администратор напишет вам в Telegram по указанному номеру, чтобы подтвердить детали заказа. Если у вас нет Telegram, напишем в Viber. Если у вас нет ни Telegram, ни Viber, позвоним.';
     form.reset();
     cart.clear();
     try {

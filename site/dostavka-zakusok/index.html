@@ -442,7 +442,7 @@ fbq('track', 'PageView');
               <input type="tel" id="phone" placeholder="+375 29 000-00-00" autocomplete="off" />
               <div class="field-error">Укажите корректный номер телефона</div>
             </div>
-            <div class="field" id="fieldDate"><label for="eventDate">Дата заказа</label><input type="date" id="eventDate" /><div class="field-error">Выберите будущую дату</div></div>
+            <div class="field" id="fieldDate"><label for="eventDate">Дата доставки или самовывоза</label><input type="date" id="eventDate" /><div class="field-error">Выберите будущую дату</div></div>
             <div class="field" id="fieldTime"><label for="eventTime" id="eventTimeLabel">Время самовывоза</label><input type="time" id="eventTime" step="900" /><div class="field-error">Укажите время — не раньше текущего</div></div>
             <div class="field" id="fieldMethod"><label for="fulfillment">Как получите заказ</label><select id="fulfillment"><option value="pickup">Самовывоз — Минск, Нововиленская 51</option><option value="minsk">Доставка в пределах МКАД</option><option value="other">Другое место — обсудить с администратором</option></select></div>
             <div class="field" id="fieldAddress" hidden><label for="address">Адрес или район доставки</label><input type="text" id="address" autocomplete="street-address" /><div class="field-error">Укажите адрес или район</div></div>
@@ -480,7 +480,7 @@ fbq('track', 'PageView');
           <div class="success-view">
             <div class="icon">✅</div>
             <h3>Спасибо за заявку!</h3>
-            <p>Администратор свяжется с вами, чтобы подтвердить детали заказа.</p>
+            <p>Администратор напишет вам в Telegram по указанному номеру, чтобы подтвердить детали заказа. Если у вас нет Telegram, напишем в Viber. Если у вас нет ни Telegram, ни Viber, позвоним.</p>
             <button class="primary-btn" id="closeSuccessBtn">Продолжить покупки</button>
           </div>
         </div>
