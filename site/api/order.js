@@ -100,8 +100,8 @@ module.exports = async function handler(req, res) {
     const digits = phone.replace(/\D/g, '');
     if (name.length < 2 || digits.length < 10 || digits.length > 15 || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time) || !['cash', 'card'].includes(payment) || !['pickup', 'minsk', 'other'].includes(method) || (method !== 'pickup' && address.length < 3 && !(kimchiOnly && method === 'other'))) return res.status(400).json({ error: 'Invalid contact details' });
     if (date < new Date().toISOString().slice(0, 10)) return res.status(400).json({ error: 'Date is in the past' });
-    if (date === '2026-12-31' && (method !== 'pickup' || time > '19:00')) {
-      return res.status(400).json({ error: 'December 31 orders are pickup only until 19:00' });
+    if (date >= '2026-12-29' && date <= '2027-01-01') {
+      return res.status(400).json({ error: 'К сожалению, с 29 декабря по 1 января включительно мы уже полностью загружены и не сможем принять ещё один заказ. Будем рады приготовить для вас в другую дату!' });
     }
     if (!Array.isArray(body.items) || !body.items.length || body.items.length > MAX_ORDER_LINES) return res.status(400).json({ error: 'Invalid items' });
     if (kimchiOnly && method === 'minsk') return res.status(400).json({ error: 'Delivery must be agreed separately' });

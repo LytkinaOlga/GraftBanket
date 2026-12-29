@@ -375,8 +375,9 @@
       window.setTimeout(function () { target.classList.remove('search-highlight'); }, 1700);
     }, 40);
   }
-  var holidayDate = '2026-12-31';
-  var holidayPickupEnd = '19:00';
+  function fullyBooked(day) {
+    return day >= '2026-12-29' && day <= '2027-01-01';
+  }
   var holidayNotice = document.createElement('div');
   holidayNotice.id = 'holidayPickupNotice';
   holidayNotice.setAttribute('role', 'status');
@@ -385,16 +386,12 @@
   $('eventDate').setAttribute('aria-describedby', holidayNotice.id);
 
   function updateMethod() {
-    var holiday = $('eventDate').value === holidayDate;
+    var holiday = fullyBooked($('eventDate').value);
     var method = $('fulfillment');
-    Array.prototype.forEach.call(method.options, function (option) {
-      option.disabled = holiday && option.value !== 'pickup';
-    });
-    if (holiday) method.value = 'pickup';
     holidayNotice.hidden = !holiday;
-    holidayNotice.textContent = holiday ? '31 декабря работаем только на самовывоз по адресу ул. Нововиленская, 51. Будем рады видеть вас до 19:00 включительно 😊' : '';
-    if (holiday) $('eventTime').max = holidayPickupEnd;
-    else $('eventTime').removeAttribute('max');
+    holidayNotice.textContent = holiday ? 'К сожалению, с 29 декабря по 1 января включительно мы уже полностью загружены и не сможем принять ещё один заказ. Будем рады приготовить для вас в другую дату!' : '';
+    $('fieldDate').querySelector('.field-error').textContent = holiday ? 'Пожалуйста, выберите другую дату' : 'Выберите будущую дату';
+    $('fieldDate').classList.remove('invalid');
     if ($('eventTime').value || $('fieldTime').classList.contains('invalid')) validateTime();
     var pickup = method.value === 'pickup';
     $('fieldAddress').hidden = pickup;
@@ -407,18 +404,14 @@
     var now = new Date(), today = now.toISOString().slice(0, 10);
     var nowTime = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
     var time = $('eventTime').value;
-    var afterClosing = day === holidayDate && time > holidayPickupEnd;
-    $('fieldTime').querySelector('.field-error').textContent = afterClosing
-      ? '31 декабря самовывоз возможен до 19:00 включительно'
-      : 'Укажите время — не раньше текущего';
-    return fieldValid('fieldTime', /^([01]\d|2[0-3]):[0-5]\d$/.test(time) && !afterClosing && !(day === today && time <= nowTime));
+    return fieldValid('fieldTime', /^([01]\d|2[0-3]):[0-5]\d$/.test(time) && !(day === today && time <= nowTime));
   }
   function validate() {
     var name = fieldValid('fieldName', $('customerName').value.trim().length >= 2);
     var digits = $('phone').value.replace(/\D/g, '');
     var phone = fieldValid('fieldPhone', digits.length >= 10 && digits.length <= 15);
     var day = $('eventDate').value;
-    var date = fieldValid('fieldDate', !!day && day >= new Date().toISOString().slice(0, 10));
+    var date = fieldValid('fieldDate', !!day && !fullyBooked(day) && day >= new Date().toISOString().slice(0, 10));
     var time = validateTime();
     var address = fieldValid('fieldAddress', $('fulfillment').value === 'pickup' || $('address').value.trim().length >= 3);
     var payment = fieldValid('fieldPayment', !!paymentMethod());
