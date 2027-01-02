@@ -181,9 +181,9 @@ ITEMS.push(
 // Новогодние наборы для офиса (страница /novogodniy-korporativ-v-ofis/, собирается tools/build_corporate_ny_page.py).
 // oldPrice — сумма боксов набора по ценам сайта.
 ITEMS.push(
-  { id: "setny-15", type: "set", name: "Новогодний набор на 15 человек", weight: "7 боксов · 6 770 г", price: 629, oldPrice: 740, img: "assets/boxes/sparkling-box-cover.jpg", url: "/novogodniy-korporativ-v-ofis/#set-15", minQty: 1, qtyStep: 1 },
-  { id: "setny-20", type: "set", name: "Набор на 20 человек", weight: "9 боксов · 10 380 г", price: 952, oldPrice: 1305, img: "assets/boxes/sparkling-box-cover.jpg", url: "/novogodniy-korporativ-v-ofis/#set-20", minQty: 1, qtyStep: 1 },
-  { id: "setny-30", type: "set", name: "Новогодний набор на 30 человек", weight: "18 боксов · 18 005 г", price: 1424, oldPrice: 1780, img: "assets/boxes/sparkling-box-cover.jpg", url: "/novogodniy-korporativ-v-ofis/#set-30", minQty: 1, qtyStep: 1 },
+  { id: "setny-15", type: "set", name: "Набор на 15 человек", weight: "7 боксов · 6 770 г", price: 629, oldPrice: 740, img: "assets/boxes/sparkling-box-cover.jpg", url: "/#set-15", minQty: 1, qtyStep: 1 },
+  { id: "setny-20", type: "set", name: "Набор на 20 человек", weight: "9 боксов · 10 380 г", price: 952, oldPrice: 1305, img: "assets/boxes/sparkling-box-cover.jpg", url: "/furshet-na-20-chelovek/#set", minQty: 1, qtyStep: 1 },
+  { id: "setny-30", type: "set", name: "Набор на 30 человек", weight: "18 боксов · 18 005 г", price: 1424, oldPrice: 1780, img: "assets/boxes/sparkling-box-cover.jpg", url: "/furshet-na-30-chelovek/#set", minQty: 1, qtyStep: 1 },
   { id: "set-company", type: "set", name: "Набор для компании на 5–8 человек", weight: "3 бокса · 2 535 г", price: 260, oldPrice: 310, noDiscount: true, img: "assets/boxes/croissant-bruschetta-canape-cover.jpg", url: "/keytering-na-den-rozhdeniya/#set-company", minQty: 1, qtyStep: 1 },
 );
 
@@ -228,17 +228,13 @@ ITEMS.forEach(function (item) {
   }
 });
 
-var NY27 = {
-  code: "NY27",
-  rate: 0.10,
-  startsAt: Date.parse("2026-12-04T00:00:00+03:00"),
-  endsAt: Date.parse("2026-12-31T00:00:00+03:00"),
-  isActive: function (now = Date.now()) {
-    return now >= this.startsAt && now < this.endsAt;
-  },
+var promoConfig = {
+  code: null,
+  rate: 0,
+  isActive: function () { return false; },
   eligible: function (item) {
     return item.type !== "set" && item.category !== "kimchi";
   }
 };
 
-if (typeof module !== "undefined") module.exports = { CATEGORIES, ITEMS, NY27 };
+if (typeof module !== "undefined") module.exports = { CATEGORIES, ITEMS, promoConfig };

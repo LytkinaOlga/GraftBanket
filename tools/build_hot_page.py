@@ -84,7 +84,7 @@ def build():
              '<li><strong>Подарок:</strong> при заказе от 200 BYN — шпинатный рулет (450 г).</li>'
              '<li><strong>Для компаний:</strong> безналичный расчёт, документы согласуются индивидуально.</li>' + TERM_DELIVERY + TERM_MORE)
     links = ''.join(f'<a href="{h}">{e(l)}</a>' for h, l in [
-        ("/gotovye-furshetnye-boksy/", "Готовые боксы"), ("/novogodniy-furshet/", "Новогодний фуршет"), ("/keytering-na-den-rozhdeniya/", "На день рождения"),
+        ("/gotovye-furshetnye-boksy/", "Готовые боксы"), ("/#company-sets", "Наборы на компанию"), ("/keytering-na-den-rozhdeniya/", "На день рождения"),
         ("/keytering-na-korporativ/", "На корпоратив"), ("/furshet-na-zakaz/", "Фуршет на заказ"), ("/dostavka-zakusok/", "Закуски на заказ"),
         ("/furshet-na-10-chelovek/", "На 10 человек"), ("/dostavka-i-oplata/", "Доставка и оплата")])
     hero_img = BASE + "/" + items[0]["img"]

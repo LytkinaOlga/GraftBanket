@@ -96,17 +96,6 @@ if (selectedCard) {
   requestAnimationFrame(() => selectedCard.scrollIntoView());
 }
 eventDate.min = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Minsk' }).format(new Date());
-const dateNotice = document.createElement('span');
-dateNotice.setAttribute('role', 'status');
-eventDate.after(dateNotice);
-function checkAvailability() {
-  const closed = eventDate.value >= '2026-12-29' && eventDate.value <= '2027-01-01';
-  dateNotice.textContent = closed ? 'К сожалению, с 29 декабря по 1 января включительно мы уже полностью загружены и не сможем принять ещё один заказ. Будем рады приготовить для вас в другую дату!' : '';
-  dateNotice.hidden = !closed;
-  eventDate.setCustomValidity(closed ? 'Пожалуйста, выберите другую дату.' : '');
-}
-eventDate.addEventListener('input', checkAvailability);
-checkAvailability();
 form.noValidate = true;
 form.addEventListener('input', () => {
   phone.setCustomValidity('');
@@ -118,7 +107,6 @@ renderCart();
 form.addEventListener('submit', async event => {
   event.preventDefault();
   if (submitButton.disabled || !cart.size) return;
-  checkAvailability();
   const digits = phone.value.replace(/\D/g, '');
   const localNumber = /^(25|29|33|44)\d{7}$/.test(digits);
   phone.setCustomValidity(digits && !localNumber && !/^\d{10,15}$/.test(digits)

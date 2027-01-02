@@ -16,7 +16,7 @@ from build_boxes_page import offer_terms, BASE, SITE, asset_version, home_shell,
 from build_corporate_ny_page import PHONE, money, resolve, set_card
 from build_furshet10_page import grams
 
-CORP = "/novogodniy-korporativ-v-ofis/"
+CORP = "/#company-sets"
 
 PAGES = [
     {"guests": 20, "path": "/furshet-na-20-chelovek/",
@@ -84,7 +84,7 @@ def build_page(cfg, s):
             '<a class="primary-link" href="/#constructor"><strong>Полное меню</strong><span aria-hidden="true">→</span></a>'
             f'<a class="secondary-link" href="{CORP}"><strong>Наборы на 10–30 человек</strong><span aria-hidden="true">→</span></a></div></aside>')
     links = ''.join(f'<a href="{h}">{e(l)}</a>' for h, l in [
-        ("/", "Полное меню"), (CORP, "Новогодний корпоратив в офис"), ("/furshet-na-10-chelovek/", "На 10 человек"),
+        ("/", "Полное меню"), (CORP, "Наборы на компанию"), ("/furshet-na-10-chelovek/", "На 10 человек"),
         ("/furshet-na-20-chelovek/", "На 20 человек"), ("/furshet-na-30-chelovek/", "На 30 человек"), ("/gotovye-furshetnye-boksy/", "Готовые боксы"),
         ("/furshet-na-zakaz/", "Фуршет на заказ"), ("/keytering-na-korporativ/", "На корпоратив"), ("/keytering-na-den-rozhdeniya/", "На день рождения"),
         ("/goryachee-na-prazdnichnyy-stol/", "Горячее"), ("/dostavka-i-oplata/", "Доставка и оплата")] if h != cfg["path"])

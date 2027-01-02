@@ -1272,3 +1272,10 @@ html:has(#cartOverlay.open) { overflow: hidden; overscroll-behavior: none; }
 
 .holiday-combinations { margin-block:24px 48px; }
 .holiday-combinations summary { padding:14px 18px; background:var(--accent); color:var(--text); font-weight:750; cursor:pointer; }
+
+#set-15.company-card { scroll-margin-top: 110px; }
+.set-contents summary { cursor: pointer; }
+.set-contents summary::after { content: "+"; }
+.set-contents[open] summary::after { content: "−"; }
+.set-contents ul { margin: 12px 0 0; padding-left: 18px; font-size: 14px; line-height: 1.5; }
+.set-contents li + li { margin-top: 6px; }

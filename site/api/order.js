@@ -1,5 +1,5 @@
 const { catalog } = require('./catalog');
-const { NY27 } = require('../js/data.js');
+const { promoConfig } = require('../js/data.js');
 const MAX_ORDER_LINES = Object.keys(catalog).length;
 const lineTotal = (item, qty) => item.bundlePrice ? item.bundlePrice * qty / item.minQty : item.price * qty;
 const money = n => Number(n).toFixed(2) + ' BYN';
@@ -100,9 +100,6 @@ module.exports = async function handler(req, res) {
     const digits = phone.replace(/\D/g, '');
     if (name.length < 2 || digits.length < 10 || digits.length > 15 || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time) || !['cash', 'card'].includes(payment) || !['pickup', 'minsk', 'other'].includes(method) || (method !== 'pickup' && address.length < 3 && !(kimchiOnly && method === 'other'))) return res.status(400).json({ error: 'Invalid contact details' });
     if (date < new Date().toISOString().slice(0, 10)) return res.status(400).json({ error: 'Date is in the past' });
-    if (date >= '2026-12-29' && date <= '2027-01-01') {
-      return res.status(400).json({ error: 'К сожалению, с 29 декабря по 1 января включительно мы уже полностью загружены и не сможем принять ещё один заказ. Будем рады приготовить для вас в другую дату!' });
-    }
     if (!Array.isArray(body.items) || !body.items.length || body.items.length > MAX_ORDER_LINES) return res.status(400).json({ error: 'Invalid items' });
     if (kimchiOnly && method === 'minsk') return res.status(400).json({ error: 'Delivery must be agreed separately' });
     const seen = new Set();
@@ -112,7 +109,7 @@ module.exports = async function handler(req, res) {
       const item = catalog[row.id], qty = row.quantity;
       if (!item || item.available === false || seen.has(row.id) || !Number.isInteger(qty) || qty < item.minQty || qty > 1000 || (qty - item.minQty) % item.qtyStep !== 0) throw new Error('Invalid item or quantity');
       seen.add(row.id); subtotal += lineTotal(item, qty);
-      if (NY27.eligible(item)) promoBase += lineTotal(item, qty);
+      if (promoConfig.eligible(item)) promoBase += lineTotal(item, qty);
       if (item.type !== 'set' && item.category !== 'kimchi') {
         giftSubtotal += lineTotal(item, qty);
         if (!item.noDiscount) discountBase += lineTotal(item, qty);
@@ -124,11 +121,11 @@ module.exports = async function handler(req, res) {
     const GIFT_ITEM_ID = 'br1'; // spinach roll (from 10.11.2026; before: small profiterole box from 300 BYN)
     const BIRTHDAY_DISCOUNT_RATE = 0.10;
     const promoCode = clean(body.promoCode, 32).toUpperCase();
-    if (promoCode && (promoCode !== NY27.code || !NY27.isActive() || promoBase <= 0)) {
+    if (promoCode && (promoCode !== promoConfig.code || !promoConfig.isActive() || promoBase <= 0)) {
       return res.status(400).json({ error: 'invalid_promo' });
     }
     const birthdayDiscount = !promoCode && discountBase > 0 && Boolean(body.birthdayDiscount);
-    const discount = Math.round((promoCode ? promoBase * NY27.rate : birthdayDiscount ? discountBase * BIRTHDAY_DISCOUNT_RATE : 0) * 100) / 100;
+    const discount = Math.round((promoCode ? promoBase * promoConfig.rate : birthdayDiscount ? discountBase * BIRTHDAY_DISCOUNT_RATE : 0) * 100) / 100;
     const giftItem = catalog[GIFT_ITEM_ID];
     // An applied discount replaces the automatic gift.
     const giftApplied = giftSubtotal >= GIFT_THRESHOLD && Boolean(giftItem) && !birthdayDiscount && !promoCode;

@@ -46,26 +46,21 @@
   function discountBase() { return Object.keys(cart).reduce(function (sum, id) { return byId[id].type === 'set' || byId[id].noDiscount ? sum : sum + lineTotal(byId[id], cart[id]); }, 0); }
   function promoBase() {
     return Object.keys(cart).reduce(function (sum, id) {
-      return NY27.eligible(byId[id]) ? sum + lineTotal(byId[id], cart[id]) : sum;
+      return promoConfig.eligible(byId[id]) ? sum + lineTotal(byId[id], cart[id]) : sum;
     }, 0);
   }
   function promoInput() { return $('orderPromo').value.trim().toUpperCase(); }
   var promoKey = 'draftCateringOrderPromo';
-  var promoBanner = $('giveawayPromo');
-  var promoParams = new URLSearchParams(location.search);
-  var promoLink = promoBanner && promoParams.get('promo') === NY27.code &&
-    promoParams.get('utm_source') === 'instagram' && promoParams.get('utm_medium') === 'direct' &&
-    promoParams.get('utm_campaign') === 'new_year_giveaway_2027';
-  var selectedPromo = promoLink && NY27.isActive() ? NY27.code : '';
+  var selectedPromo = '';
   var promoFeedback = '';
   var promoGift = false;
   var displayedPromoDiscount = 0;
   try {
     var savedPromo = sessionStorage.getItem(promoKey);
     if (savedPromo === 'removed') selectedPromo = '';
-    else if (savedPromo === NY27.code || savedPromo === NY27.code + ':gift' || selectedPromo) {
-      selectedPromo = NY27.code;
-      promoGift = savedPromo === NY27.code + ':gift';
+    else if (promoConfig.isActive() && (savedPromo === promoConfig.code || savedPromo === promoConfig.code + ':gift')) {
+      selectedPromo = promoConfig.code;
+      promoGift = savedPromo === promoConfig.code + ':gift';
       sessionStorage.setItem(promoKey, promoGift ? selectedPromo + ':gift' : selectedPromo);
     }
   } catch (_) {}
@@ -82,10 +77,10 @@
     render();
   }
 
-  function promoReady() { return selectedPromo === NY27.code && NY27.isActive() && promoBase() > 0; }
+  function promoReady() { return selectedPromo === promoConfig.code && promoConfig.isActive() && promoBase() > 0; }
   function promoGiftChosen() { return promoReady() && giftAvailable() && promoGift; }
   function promoApplied() { return promoReady() && !promoGiftChosen(); }
-  function promoSavings() { return Math.round(promoBase() * NY27.rate * 100) / 100; }
+  function promoSavings() { return Math.round(promoBase() * promoConfig.rate * 100) / 100; }
   function discountAmount() {
     if (promoApplied()) return promoSavings();
     return discountApplied() ? Math.round(discountBase() * BIRTHDAY_DISCOUNT_RATE * 100) / 100 : 0;
@@ -279,8 +274,8 @@
     var eligibleTotal = applied ? promoBase() : 0;
     var status = promoFeedback;
     if (!status && selectedPromo) {
-      if (!NY27.isActive()) status = 'Срок промокода истёк. Заказ можно оформить по текущему итогу.';
-      else if (promoGiftChosen()) status = 'Шпинатный рулет добавлен в подарок. Можно снова выбрать скидку NY27.';
+      if (!promoConfig.isActive()) status = 'Срок промокода истёк. Заказ можно оформить по текущему итогу.';
+      else if (promoGiftChosen()) status = 'Шпинатный рулет добавлен в подарок. Можно снова выбрать скидку.';
       else if (!applied) status = 'Код сохранён. Скидка появится, когда в корзине будут подходящие товары.';
       else {
         status = 'Промокод ' + selectedPromo + ': −' + money(discount) + '.';
@@ -381,22 +376,8 @@
       window.setTimeout(function () { target.classList.remove('search-highlight'); }, 1700);
     }, 40);
   }
-  function fullyBooked(day) {
-    return day >= '2026-12-29' && day <= '2027-01-01';
-  }
-  var holidayNotice = document.createElement('div');
-  holidayNotice.id = 'holidayPickupNotice';
-  holidayNotice.setAttribute('role', 'status');
-  holidayNotice.hidden = true;
-  $('fieldDate').appendChild(holidayNotice);
-  $('eventDate').setAttribute('aria-describedby', holidayNotice.id);
-
   function updateMethod() {
-    var holiday = fullyBooked($('eventDate').value);
     var method = $('fulfillment');
-    holidayNotice.hidden = !holiday;
-    holidayNotice.textContent = holiday ? 'К сожалению, с 29 декабря по 1 января включительно мы уже полностью загружены и не сможем принять ещё один заказ. Будем рады приготовить для вас в другую дату!' : '';
-    $('fieldDate').querySelector('.field-error').textContent = holiday ? 'Пожалуйста, выберите другую дату' : 'Выберите будущую дату';
     $('fieldDate').classList.remove('invalid');
     if ($('eventTime').value || $('fieldTime').classList.contains('invalid')) validateTime();
     var pickup = method.value === 'pickup';
@@ -417,7 +398,7 @@
     var digits = $('phone').value.replace(/\D/g, '');
     var phone = fieldValid('fieldPhone', digits.length >= 10 && digits.length <= 15);
     var day = $('eventDate').value;
-    var date = fieldValid('fieldDate', !!day && !fullyBooked(day) && day >= new Date().toISOString().slice(0, 10));
+    var date = fieldValid('fieldDate', !!day && day >= new Date().toISOString().slice(0, 10));
     var time = validateTime();
     var address = fieldValid('fieldAddress', $('fulfillment').value === 'pickup' || $('address').value.trim().length >= 3);
     var payment = fieldValid('fieldPayment', !!paymentMethod());
@@ -611,7 +592,7 @@
     '<fieldset class="promo-perk" id="promoPerkChoice" hidden><legend>Выберите, что добавить к заказу</legend>' +
     '<p>Скидка и подарок не суммируются.</p>' +
     '<label class="birthday-option"><input type="radio" name="promoPerk" id="promoPerkDiscount" checked>' +
-    '<span><strong>Скидка 10% по NY27</strong><small id="promoPerkSavings"></small></span></label>' +
+    '<span><strong>Скидка по промокоду</strong><small id="promoPerkSavings"></small></span></label>' +
     '<label class="birthday-option"><input type="radio" name="promoPerk" id="promoPerkGift">' +
     '<span><strong>Шпинатный рулет в подарок</strong><small>450 г · бесплатно</small></span></label></fieldset>' +
     '<p id="orderPromoStatus" role="status"></p></div>');
@@ -619,7 +600,7 @@
     radio.addEventListener('change', function () {
       promoGift = $('promoPerkGift').checked;
       promoFeedback = '';
-      try { sessionStorage.setItem(promoKey, promoGift ? NY27.code + ':gift' : NY27.code); } catch (_) {}
+      try { sessionStorage.setItem(promoKey, promoGift ? promoConfig.code + ':gift' : promoConfig.code); } catch (_) {}
       render();
     });
   });
@@ -630,12 +611,11 @@
   });
   function applyOrderPromo() {
     var code = promoInput();
-    if (code === NY27.code && NY27.isActive()) {
+    if (code === promoConfig.code && promoConfig.isActive()) {
       selectPromo(code);
       return true;
     }
-    promoFeedback = !code ? 'Введите промокод.' : code !== NY27.code ? 'Проверьте написание промокода.' :
-      Date.now() < NY27.startsAt ? 'Промокод действует с 4 декабря по Минску.' :
+    promoFeedback = !code ? 'Введите промокод.' : code !== promoConfig.code ? 'Проверьте написание промокода.' :
       'Срок промокода истёк. Можно оформить заказ без него.';
     if (selectedPromo && promoApplied()) {
       promoFeedback += ' Прежний код по-прежнему применён.';
@@ -657,38 +637,6 @@
     }
   });
 
-  if (promoLink) {
-    promoBanner.hidden = false;
-    var active = NY27.isActive();
-    if (!active) {
-      promoBanner.textContent = Date.now() < NY27.startsAt ?
-        'Акция начнётся 4 декабря по Минску.' : 'Акция закончилась 30 декабря.';
-    } else {
-      promoBanner.innerHTML =
-        '<div class="giveaway-offer-value"><div class="giveaway-offer-brand" aria-label="Draft Catering"><strong>’DRAFT</strong><span>CATERING</span></div><p class="giveaway-offer-title">Твой подарок<br>к празднику</p>' +
-        '<strong>−10%</strong></div>' +
-        '<div class="giveaway-offer-content">' +
-        '<p class="giveaway-offer-details">На все позиции меню, кроме наборов по фиксированной цене.</p>' +
-        '<div class="giveaway-offer-actions">' +
-        '<div class="giveaway-offer-code"><span>Промокод</span><strong>' + esc(NY27.code) + '</strong></div></div>' +
-        '<p class="giveaway-offer-deadline">До 30 декабря включительно</p></div>';
-      if (navigator.clipboard) {
-        var copyPromo = document.createElement('button');
-        copyPromo.type = 'button';
-        copyPromo.className = 'giveaway-offer-copy';
-        copyPromo.textContent = 'Скопировать код';
-        copyPromo.addEventListener('click', async function () {
-          try {
-            await navigator.clipboard.writeText(NY27.code);
-            copyPromo.textContent = 'Скопировано';
-          } catch (_) {
-            copyPromo.textContent = 'Выделите и скопируйте код';
-          }
-        });
-        promoBanner.querySelector('.giveaway-offer-actions').append(copyPromo);
-      }
-    }
-  }
   $('birthdayDiscount').addEventListener('change', render);
   document.querySelectorAll('input[name="birthdayPerk"]').forEach(function (radio) { radio.addEventListener('change', render); });
   $('eventDate').min = new Date().toISOString().slice(0, 10);
