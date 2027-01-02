@@ -202,6 +202,24 @@ ITEMS.push(
   {"id": "ny2027-meat-skewers", "type": "snack", "category": "new-year", "name": "Мясные шашлычки", "weight": "900 г", "price": 100, "img": "assets/new-year-2027/meat-skewers-retouched.jpg", "images": ["assets/new-year-2027/meat-skewers-retouched.jpg"], "url": "/novogodniy-furshet/#ny2027-meat-skewers", "minQty": 1, "qtyStep": 1, "priceUnit": "порцию", "composition": "Из птицы с ананасом, из свинины в беконе, из говядины в кисло-сладком соусе."}
 );
 
+// Temporarily unavailable individually. Keep the existing sets intact.
+const pausedIds = new Set([
+  "br2",
+  "br3",
+  "hot-chicken-roll",
+  "box-assorted-rolls",
+  "box-three-rolls",
+  "ny2027-orange-duck",
+  "ny2027-chicken-walnut",
+  "ny2027-olivier",
+  "ny2027-caviar-fish-tartlets",
+  "ny2027-salad-tartlets",
+  "ny2027-meat-skewers"
+]);
+for (let i = ITEMS.length - 1; i >= 0; i--) {
+  if (pausedIds.has(ITEMS[i].id)) ITEMS.splice(i, 1);
+}
+
 ITEMS.forEach(function (item) {
   if (!item.type) item.type = item.category === "sets" ? "legacy-placeholder" : "snack";
   if (item.type === "snack" && DEMO_RULES[item.category]) {
