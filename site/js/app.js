@@ -123,6 +123,11 @@
     return '<div class="qty-stepper"><button data-action="minus" data-id="' + id + '" aria-label="Уменьшить">−</button><span>' + qty + '</span><button data-action="plus" data-id="' + id + '" aria-label="Увеличить">+</button></div>';
   }
   function itemUnit(item, qty) {
+    if (item.priceUnit === 'салат') {
+      if (qty % 100 >= 11 && qty % 100 <= 14) return 'салатов';
+      if (qty % 10 === 1) return 'салат';
+      return qty % 10 >= 2 && qty % 10 <= 4 ? 'салата' : 'салатов';
+    }
     if (item.priceUnit === 'кг') return 'кг';
     if (item.priceUnit === 'чизкейк') {
       var cakeMod10 = qty % 10, cakeMod100 = qty % 100;
@@ -190,7 +195,8 @@
   }
 
   function simpleCard(item) {
-      var note = item.note ? '<div class="card-weight">' + esc(item.note) + '</div>' : '';
+      var detail = item.note || (item.category === 'salads' && item.composition ? 'Состав: ' + item.composition : '');
+      var note = detail ? '<div class="card-weight">' + esc(detail) + '</div>' : '';
       var orderText = item.orderLabel || (item.qtyStep === item.minQty
         ? 'Заказ кратно ' + item.minQty + ' шт.'
         : 'Минимум ' + item.minQty + ' шт., далее по ' + item.qtyStep + ' шт.');
